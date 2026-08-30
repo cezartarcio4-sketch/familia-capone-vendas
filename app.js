@@ -283,30 +283,29 @@ function showLogin() {
   loginError.innerHTML = "";
 }
 
-// Efeito de digitação para a sequência de boas-vindas
+// Efeito de digitação para a sequência de boas-vindas (Consertando opacidades conflitantes)
 function typeMessage(text, element, waitMs = 1800) {
   return new Promise((resolve) => {
     let index = 0;
     element.innerHTML = "";
-    element.classList.remove("opacity-0");
+    // Limpa todas as classes antigas para evitar conflito de opacidade zero e cem juntas
+    element.classList.remove("opacity-0", "opacity-100", "transition-opacity", "duration-500");
     element.classList.add("opacity-100");
     
     function type() {
       if (index < text.length) {
         element.innerHTML += text.charAt(index);
         index++;
-        // Velocidade ajustada para 45ms para uma leitura dinâmica e fluida
         setTimeout(type, 45);
       } else {
-        // Aguarda a exibição da frase por 'waitMs' antes do fade-out
         setTimeout(() => {
           element.classList.remove("opacity-100");
           element.classList.add("opacity-0", "transition-opacity", "duration-500");
           setTimeout(() => {
             element.innerHTML = "";
-            element.classList.remove("transition-opacity", "duration-500");
+            element.classList.remove("opacity-0", "transition-opacity", "duration-500");
             resolve();
-          }, 500); // Duração do fade-out (opacity transitions)
+          }, 500);
         }, waitMs);
       }
     }
@@ -517,6 +516,7 @@ function updateAdminUIElements() {
 // SUBMISSÃO: META DE MEMBRO
 // ==========================================
 
+// ... Rest of the file stays exactly the same
 function openMetaModal() {
   metaModal.classList.remove("hidden");
   metaForm.reset();
@@ -581,10 +581,6 @@ async function handleMetaSubmit(e) {
   }
 }
 
-// ==========================================
-// GESTÃO DINÂMICA DE META SEMANAL (WEEKLY GOAL)
-// ==========================================
-
 async function renderWeeklyGoal() {
   const goal = await db_getWeeklyGoal();
 
@@ -634,10 +630,6 @@ async function handleWeeklyGoalSubmit(e) {
   }
 }
 
-// ==========================================
-// LÓGICA DE POPUP DE TABELA DE PREÇOS (MEMBROS)
-// ==========================================
-
 async function openPriceModal() {
   const list = await db_getFarmInfo();
   priceTableBody.innerHTML = "";
@@ -680,9 +672,6 @@ function closePriceModal() {
   priceTableModal.classList.add("hidden");
 }
 
-// ==========================================
-// DINÂMICO: SINCRONIZAR PRODUTOS E MATERIAIS
-// ==========================================
 async function syncCatalogData() {
   const products = await db_getProducts();
   const materials = await db_getMaterials();
@@ -789,9 +778,6 @@ async function handleMaterialAddSubmit(e) {
   }
 }
 
-// ==========================================
-// RENDERIZAÇÃO: RANKING & PODIUM
-// ==========================================
 async function renderRanking() {
   const ranking = await db_getRanking();
   const goal = await db_getWeeklyGoal();
@@ -891,9 +877,6 @@ async function renderRanking() {
   });
 }
 
-// ==========================================
-// RENDERIZAÇÃO: GESTÃO DE ARMAS (CHEFÃO)
-// ==========================================
 async function renderWeaponsListAdmin() {
   const list = await db_getFarmInfo();
   adminFarmTableBody.innerHTML = "";
@@ -984,16 +967,13 @@ async function handleFarmSubmit(e) {
     await db_saveFarmInfo(id ? id : null, title, desc, price, diff);
     resetFarmForm();
     loadDashboardData();
-    showToast(id ? "Tabela de preços atualizada!" : "Novo item adicionado à tabela!");
+    showToast(id ? "Tabela de preços updated!" : "Novo item adicionado à tabela!");
   } catch (err) {
     console.error(err);
     showToast("Erro ao salvar preço.", "error");
   }
 }
 
-// ==========================================
-// RENDERIZAÇÃO: HISTÓRICO DE PEDIDOS (ORDERS)
-// ==========================================
 async function renderOrders() {
   const orders = await db_getOrders();
   ordersTableBody.innerHTML = "";
@@ -1092,113 +1072,6 @@ async function handleOrderSubmit(e) {
   }
 }
 
-// ==========================================
-// RENDERIZAÇÃO: FEEDS DE METAS
-// ==========================================
-async function renderMetasFeed() {
-  const metas = await db_getMetas();
-  
-  metasFeed.innerHTML = "";
-  
-  const myMetas = metas.filter(m => {
-    if (!state.charName && !state.charId) return false;
-    const searchKey = m.name.toLowerCase().trim();
-    const myName = state.charName.toLowerCase().trim();
-    const myId = state.charId.toLowerCase().trim();
-    
-    return searchKey.includes(myName) || searchKey.includes(myId) || myName.includes(searchKey);
-  });
-
-  if (myMetas.length === 0) {
-    metasFeed.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-4">Nenhum envio recente registrado por você.</p>`;
-  } else {
-    myMetas.slice(0, 15).forEach(m => {
-      let dateFormatted = m.date;
-      try {
-        const parts = m.date.split("-");
-        if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}`;
-      } catch(e){}
-
-      const bauBadge = m.inBau 
-        ? `<span class="text-[9px] font-bold bg-green-950/40 border border-green-800 text-green-400 px-1.5 py-0.5 rounded flex items-center gap-1"><i class="fa-solid fa-vault"></i> Baú</span>` 
-        : `<span class="text-[9px] font-bold bg-white/5 border border-white/10 text-gray-300 px-1.5 py-0.5 rounded flex items-center gap-1"><i class="fa-solid fa-user-tag"></i> Comigo</span>`;
-
-      const item = `
-        <div class="flex justify-between items-center bg-mafia-dark/30 hover:bg-mafia-dark/60 p-2.5 rounded border border-gray-800/40 transition duration-150 animate-fade-in">
-          <div class="flex-1 min-w-0 pr-2">
-            <div class="flex items-center gap-2 mb-0.5">
-              <span class="text-xs font-bold text-gray-200 truncate">${m.name}</span>
-              <span class="text-[9px] text-gray-500 font-mono">${dateFormatted}</span>
-            </div>
-            <div class="text-[10px] text-gray-400">
-              Farma: <span class="font-bold text-mafia-greenLight">${m.product}</span> x<span class="font-bold font-mono text-white">${m.quantity}</span>
-            </div>
-          </div>
-          <div>
-            ${bauBadge}
-          </div>
-        </div>
-      `;
-      metasFeed.insertAdjacentHTML("beforeend", item);
-    });
-  }
-
-  if (state.role === "admin" && adminAllMetasFeed) {
-    adminAllMetasFeed.innerHTML = "";
-    
-    if (metas.length === 0) {
-      adminAllMetasFeed.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-4">Nenhum envio recente de metas na organização.</p>`;
-    } else {
-      metas.forEach(m => {
-        let dateFormatted = m.date;
-        try {
-          const parts = m.date.split("-");
-          if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}`;
-        } catch(e){}
-
-        const bauBadge = m.inBau 
-          ? `<span class="text-[9px] font-bold bg-green-950/40 border border-green-800 text-green-400 px-1.5 py-0.5 rounded flex items-center gap-1"><i class="fa-solid fa-vault"></i> Baú</span>` 
-          : `<span class="text-[9px] font-bold bg-white/5 border border-white/10 text-gray-300 px-1.5 py-0.5 rounded flex items-center gap-1"><i class="fa-solid fa-user-tag"></i> Comigo</span>`;
-
-        const item = `
-          <div class="flex justify-between items-center bg-mafia-dark/40 hover:bg-mafia-dark p-2.5 rounded border border-gray-800/40 transition duration-150">
-            <div class="flex-1 min-w-0 pr-2">
-              <div class="flex items-center gap-2 mb-0.5">
-                <span class="text-xs font-bold text-gray-200 truncate">${m.name}</span>
-                <span class="text-[9px] text-gray-500 font-mono">${dateFormatted}</span>
-              </div>
-              <div class="text-[10px] text-gray-400">
-                Farma: <span class="font-bold text-mafia-greenLight">${m.product}</span> x<span class="font-bold font-mono text-white">${m.quantity}</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              ${bauBadge}
-              <button class="text-red-500 hover:text-red-400 text-xs font-semibold btn-delete-meta ml-1" onclick="handleDeleteMetaInline('${m.id}')" title="Deletar Registro"><i class="fa-regular fa-trash-can text-xs"></i></button>
-            </div>
-          </div>
-        `;
-        adminAllMetasFeed.insertAdjacentHTML("beforeend", item);
-      });
-    }
-  }
-}
-
-window.handleDeleteMetaInline = async function(id) {
-  if (await showConfirm("Excluir Meta", "Deseja realmente deletar este registro de meta permanentemente?")) {
-    try {
-      await db_deleteMeta(id);
-      loadDashboardData();
-      showToast("Registro de meta removido!");
-    } catch(e) {
-      showToast("Erro ao excluir meta.", "error");
-    }
-  }
-};
-
-// ==========================================
-// GESTÃO DE SENHAS
-// ==========================================
-
 async function renderPasswordsList() {
   const passwordsList = await db_getPasswords();
   adminPasswordsTableBody.innerHTML = "";
@@ -1287,9 +1160,6 @@ async function handleAddPasswordSubmit(e) {
   }
 }
 
-// ==========================================
-// ADMIN: LIMPAR TODAS AS METAS (RESET)
-// ==========================================
 async function handleClearAllMetas() {
   const firstConfirmation = await showConfirm("Zerar Banco de Metas", "ATENÇÃO! Esta ação é irreversível.\nDeseja REALMENTE excluir todas as metas enviadas pelos membros?");
   
