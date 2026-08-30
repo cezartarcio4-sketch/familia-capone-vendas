@@ -78,6 +78,15 @@
         </button>
       </form>
 
+      <!-- SEQUENCIA DE BEM-VINDO (IMERSÃO RP) -->
+      <div id="login-welcome-sequence" class="hidden w-full min-h-[160px] flex flex-col items-center justify-center text-center font-mono py-4">
+        <div id="welcome-text-container" class="text-xs md:text-sm font-semibold text-mafia-greenNeon leading-relaxed tracking-wide min-h-[70px] flex items-center justify-center px-3">
+          <!-- Texto digitado dinamicamente -->
+        </div>
+        <!-- Cursor piscando -->
+        <span class="inline-block w-2.5 h-4 bg-mafia-greenNeon animate-pulse mt-4" id="welcome-cursor"></span>
+      </div>
+
       <!-- CONSOLE DE LOGS DE LOGIN (Descritivo e amigável) -->
       <div id="login-error" class="hidden mt-5 p-3 rounded-md bg-mafia-dark border border-gray-800 text-[10px] md:text-xs text-left w-full max-w-sm space-y-1.5 font-mono overflow-x-auto">
         <!-- Logs dinâmicos inseridos via JS -->
@@ -280,7 +289,7 @@
           <!-- Gerenciar Rotas de Farm & Catálogo de Itens (Coluna 2 e 3) -->
           <div class="space-y-6 lg:col-span-2">
             
-            <!-- Monitoramento Geral de Metas de Todos os Usuários (Somente Chefão) -->
+            <!-- Monitoramento Geral de Metas de Todos os Usuários -->
             <div class="mafia-card p-5">
               <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2">
                 <i class="fa-solid fa-users-viewfinder text-mafia-greenLight"></i> Monitoramento Geral: Envios de Todos os Membros

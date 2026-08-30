@@ -283,6 +283,37 @@ function showLogin() {
   loginError.innerHTML = "";
 }
 
+// Efeito de digitação para a sequência de boas-vindas
+function typeMessage(text, element, waitMs = 1800) {
+  return new Promise((resolve) => {
+    let index = 0;
+    element.innerHTML = "";
+    element.classList.remove("opacity-0");
+    element.classList.add("opacity-100");
+    
+    function type() {
+      if (index < text.length) {
+        element.innerHTML += text.charAt(index);
+        index++;
+        // Velocidade ajustada para 45ms para uma leitura dinâmica e fluida
+        setTimeout(type, 45);
+      } else {
+        // Aguarda a exibição da frase por 'waitMs' antes do fade-out
+        setTimeout(() => {
+          element.classList.remove("opacity-100");
+          element.classList.add("opacity-0", "transition-opacity", "duration-500");
+          setTimeout(() => {
+            element.innerHTML = "";
+            element.classList.remove("transition-opacity", "duration-500");
+            resolve();
+          }, 500); // Duração do fade-out (opacity transitions)
+        }, waitMs);
+      }
+    }
+    type();
+  });
+}
+
 // Função para escrever mensagens no painel/console de login
 function writeLoginLog(message, type = "info") {
   loginError.classList.remove("hidden");
@@ -337,10 +368,30 @@ async function handleLoginSubmit(e) {
         charImage: result.charImage
       }));
       
-      setTimeout(() => {
-        loginUser(result.role, result.charName, result.charId, result.charImage);
-        showToast(`Bem-vindo, ${result.charName}!`);
-      }, 800);
+      // Ocultar elementos de login e iniciar sequência de boas-vindas interativa
+      const loginTitle = loginScreen.querySelector("h2");
+      if (loginTitle) loginTitle.classList.add("hidden");
+      loginForm.classList.add("hidden");
+      loginError.classList.add("hidden");
+      
+      const welcomeSequence = document.getElementById("login-welcome-sequence");
+      const welcomeTextContainer = document.getElementById("welcome-text-container");
+      welcomeSequence.classList.remove("hidden");
+
+      // Rodar mensagens sequenciais (a anterior some antes de digitar a próxima)
+      await typeMessage(`Seja bem-vindo, ${result.charName}...`, welcomeTextContainer, 1500);
+      await typeMessage("Sempre lembre do nosso lema:", welcomeTextContainer, 1200);
+      // Lema com destaque e maior tempo de leitura
+      await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
+
+      // Finaliza login e exibe o dashboard principal
+      loginUser(result.role, result.charName, result.charId, result.charImage);
+      showToast(`Bem-vindo à Sede, ${result.charName}!`);
+      
+      // Reseta a tela de login para estados futuros
+      if (loginTitle) loginTitle.classList.remove("hidden");
+      loginForm.classList.remove("hidden");
+      welcomeSequence.classList.add("hidden");
     } else {
       writeLoginLog("Credencial inválida. Esta senha não possui cadastro!", "error");
       writeLoginLog("Dica: Use 'admin' para Chefão ou '123' para Membro.", "warning");
