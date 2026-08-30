@@ -250,6 +250,10 @@ function setupEventListeners() {
   if (btnLoginTest) {
     btnLoginTest.addEventListener("click", handleLoginTestClick);
   }
+  const btnLoginTestAdm = document.getElementById("btn-login-test-adm");
+  if (btnLoginTestAdm) {
+    btnLoginTestAdm.addEventListener("click", handleLoginTestAdmClick);
+  }
 
   btnOpenMetaModal.addEventListener("click", openMetaModal);
   btnCloseMetaModal.addEventListener("click", closeMetaModal);
@@ -469,6 +473,61 @@ async function handleLoginTestClick(e) {
   
   btnTest.disabled = false;
   btnTest.innerHTML = origContent;
+}
+
+// Handler do Login de Teste Demonstrativo de ADM (Chefão)
+async function handleLoginTestAdmClick(e) {
+  e.preventDefault();
+  
+  const welcomeSequence = document.getElementById("login-welcome-sequence");
+  const welcomeTextContainer = document.getElementById("welcome-text-container");
+  const loginTestContainer = document.getElementById("login-test-container");
+  const btnTestAdm = document.getElementById("btn-login-test-adm");
+
+  btnTestAdm.disabled = true;
+  const origContent = btnTestAdm.innerHTML;
+  btnTestAdm.innerHTML = `<i class="fa-solid fa-spinner animate-spin mr-1"></i> Acessando...`;
+
+  // Informações do personagem de demonstração ADM
+  const testChar = {
+    authenticated: true,
+    role: "admin", // Perfil como Chefão da organização (Acesso ADM total)
+    password: "demonstrativo_teste_adm",
+    charId: "1",
+    charName: "Don Vito (Teste)",
+    charImage: "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png"
+  };
+
+  // Salva no sessionStorage para manter autenticado na simulação
+  sessionStorage.setItem("mafia_session", JSON.stringify(testChar));
+
+  // Ocultar elementos de login
+  const loginTitle = loginScreen.querySelector("h2");
+  if (loginTitle) loginTitle.classList.add("hidden");
+  loginForm.classList.add("hidden");
+  loginError.classList.add("hidden");
+  if (loginTestContainer) loginTestContainer.classList.add("hidden");
+  
+  welcomeSequence.classList.remove("hidden");
+
+  // Inicia a digitação de mensagens
+  await typeMessage("Acessando credenciais de administração...", welcomeTextContainer, 1200);
+  await typeMessage(`Seja bem-vindo, Don Vito...`, welcomeTextContainer, 1500);
+  await typeMessage("Sempre lembre do nosso lema:", welcomeTextContainer, 1200);
+  await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
+
+  // Efetua login
+  loginUser(testChar.role, testChar.charName, testChar.charId, testChar.charImage);
+  showToast("Modo de administração ativado!");
+
+  // Restaura elementos da tela para futuras sessões
+  if (loginTitle) loginTitle.classList.remove("hidden");
+  loginForm.classList.remove("hidden");
+  if (loginTestContainer) loginTestContainer.classList.remove("hidden");
+  welcomeSequence.classList.add("hidden");
+  
+  btnTestAdm.disabled = false;
+  btnTestAdm.innerHTML = origContent;
 }
 
 function loginUser(role, charName, charId, charImage) {

@@ -78,12 +78,18 @@
         </button>
       </form>
 
-      <!-- Divisor e Botão de Teste Demonstrativo -->
+      <!-- Divisor e Botões de Teste Demonstrativos (Lado a lado) -->
       <div id="login-test-container" class="w-full border-t border-gray-800/60 my-4 pt-4 flex flex-col items-center">
-        <button type="button" id="btn-login-test" class="btn-mafia-dark w-full py-2.5 rounded flex justify-center items-center space-x-2 font-mono text-[10px] md:text-xs uppercase tracking-wider hover:border-mafia-green/50 transition duration-150">
-          <i class="fa-solid fa-flask text-mafia-greenLight"></i>
-          <span>Entrar Teste (Demonstrativo)</span>
-        </button>
+        <div class="grid grid-cols-2 gap-2.5 w-full">
+          <button type="button" id="btn-login-test" class="btn-mafia-dark py-2.5 rounded flex justify-center items-center space-x-1.5 font-mono text-[9px] md:text-[10px] uppercase tracking-wider hover:border-mafia-green/50 transition duration-150">
+            <i class="fa-solid fa-flask text-mafia-greenLight"></i>
+            <span>Membro Teste</span>
+          </button>
+          <button type="button" id="btn-login-test-adm" class="btn-mafia-dark py-2.5 rounded flex justify-center items-center space-x-1.5 font-mono text-[9px] md:text-[10px] uppercase tracking-wider hover:border-mafia-green/50 transition duration-150">
+            <i class="fa-solid fa-user-shield text-mafia-greenLight"></i>
+            <span>Chefão Teste</span>
+          </button>
+        </div>
       </div>
 
       <!-- SEQUENCIA DE BEM-VINDO (IMERSÃO RP) -->
