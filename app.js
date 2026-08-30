@@ -245,6 +245,12 @@ function setupEventListeners() {
   togglePasswordVisibility.addEventListener("click", togglePasswordTextVisibility);
   btnLogout.addEventListener("click", handleLogout);
 
+  // Escuta do Botão de Login Teste (Demonstrativo)
+  const btnLoginTest = document.getElementById("btn-login-test");
+  if (btnLoginTest) {
+    btnLoginTest.addEventListener("click", handleLoginTestClick);
+  }
+
   btnOpenMetaModal.addEventListener("click", openMetaModal);
   btnCloseMetaModal.addEventListener("click", closeMetaModal);
   btnCancelMeta.addEventListener("click", closeMetaModal);
@@ -288,7 +294,6 @@ function typeMessage(text, element, waitMs = 1800) {
   return new Promise((resolve) => {
     let index = 0;
     element.innerHTML = "";
-    // Limpa todas as classes antigas para evitar conflito de opacidade zero e cem juntas
     element.classList.remove("opacity-0", "opacity-100", "transition-opacity", "duration-500");
     element.classList.add("opacity-100");
     
@@ -369,9 +374,12 @@ async function handleLoginSubmit(e) {
       
       // Ocultar elementos de login e iniciar sequência de boas-vindas interativa
       const loginTitle = loginScreen.querySelector("h2");
+      const loginTestContainer = document.getElementById("login-test-container");
+
       if (loginTitle) loginTitle.classList.add("hidden");
       loginForm.classList.add("hidden");
       loginError.classList.add("hidden");
+      if (loginTestContainer) loginTestContainer.classList.add("hidden");
       
       const welcomeSequence = document.getElementById("login-welcome-sequence");
       const welcomeTextContainer = document.getElementById("welcome-text-container");
@@ -380,7 +388,6 @@ async function handleLoginSubmit(e) {
       // Rodar mensagens sequenciais (a anterior some antes de digitar a próxima)
       await typeMessage(`Seja bem-vindo, ${result.charName}...`, welcomeTextContainer, 1500);
       await typeMessage("Sempre lembre do nosso lema:", welcomeTextContainer, 1200);
-      // Lema com destaque e maior tempo de leitura
       await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
 
       // Finaliza login e exibe o dashboard principal
@@ -390,6 +397,7 @@ async function handleLoginSubmit(e) {
       // Reseta a tela de login para estados futuros
       if (loginTitle) loginTitle.classList.remove("hidden");
       loginForm.classList.remove("hidden");
+      if (loginTestContainer) loginTestContainer.classList.remove("hidden");
       welcomeSequence.classList.add("hidden");
     } else {
       writeLoginLog("Credencial inválida. Esta senha não possui cadastro!", "error");
@@ -406,6 +414,61 @@ async function handleLoginSubmit(e) {
     btn.disabled = false;
     btn.innerHTML = origContent;
   }
+}
+
+// Handler do Login de Teste Demonstrativo
+async function handleLoginTestClick(e) {
+  e.preventDefault();
+  
+  const welcomeSequence = document.getElementById("login-welcome-sequence");
+  const welcomeTextContainer = document.getElementById("welcome-text-container");
+  const loginTestContainer = document.getElementById("login-test-container");
+  const btnTest = document.getElementById("btn-login-test");
+
+  btnTest.disabled = true;
+  const origContent = btnTest.innerHTML;
+  btnTest.innerHTML = `<i class="fa-solid fa-spinner animate-spin mr-1"></i> Acessando...`;
+
+  // Informações do personagem de demonstração
+  const testChar = {
+    authenticated: true,
+    role: "member", // Perfil como membro da organização
+    password: "demonstrativo_teste",
+    charId: "777",
+    charName: "Membro Teste",
+    charImage: "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png"
+  };
+
+  // Salva no sessionStorage para manter autenticado na simulação
+  sessionStorage.setItem("mafia_session", JSON.stringify(testChar));
+
+  // Ocultar elementos de login
+  const loginTitle = loginScreen.querySelector("h2");
+  if (loginTitle) loginTitle.classList.add("hidden");
+  loginForm.classList.add("hidden");
+  loginError.classList.add("hidden");
+  if (loginTestContainer) loginTestContainer.classList.add("hidden");
+  
+  welcomeSequence.classList.remove("hidden");
+
+  // Inicia a digitação de mensagens
+  await typeMessage("Acessando credenciais de demonstração...", welcomeTextContainer, 1200);
+  await typeMessage(`Seja bem-vindo, ${testChar.charName}...`, welcomeTextContainer, 1500);
+  await typeMessage("Sempre lembre do nosso lema:", welcomeTextContainer, 1200);
+  await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
+
+  // Efetua login
+  loginUser(testChar.role, testChar.charName, testChar.charId, testChar.charImage);
+  showToast("Modo de demonstração ativado!");
+
+  // Restaura elementos da tela para futuras sessões
+  if (loginTitle) loginTitle.classList.remove("hidden");
+  loginForm.classList.remove("hidden");
+  if (loginTestContainer) loginTestContainer.classList.remove("hidden");
+  welcomeSequence.classList.add("hidden");
+  
+  btnTest.disabled = false;
+  btnTest.innerHTML = origContent;
 }
 
 function loginUser(role, charName, charId, charImage) {
@@ -516,7 +579,6 @@ function updateAdminUIElements() {
 // SUBMISSÃO: META DE MEMBRO
 // ==========================================
 
-// ... Rest of the file stays exactly the same
 function openMetaModal() {
   metaModal.classList.remove("hidden");
   metaForm.reset();
