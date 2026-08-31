@@ -3,6 +3,7 @@ import {
   db_addPassword,
   db_getPasswords,
   db_deletePassword,
+  db_updatePassword,
   db_addMeta,
   db_getMetas,
   db_deleteMeta,
@@ -82,7 +83,19 @@ const adminNewCharId = document.getElementById("admin-new-char-id");
 const adminNewCharName = document.getElementById("admin-new-char-name");
 const adminNewCharImage = document.getElementById("admin-new-char-image");
 const adminPassRole = document.getElementById("admin-pass-role");
-const adminPasswordsTableBody = document.getElementById("admin-passwords-table-body");
+const adminUsersListTbody = document.getElementById("admin-users-list-tbody");
+
+// Modal Editar Usuário
+const editUserModal = document.getElementById("edit-user-modal");
+const editUserForm = document.getElementById("edit-user-form");
+const editUserDbId = document.getElementById("edit-user-db-id");
+const editUserPass = document.getElementById("edit-user-pass");
+const editUserCharId = document.getElementById("edit-user-char-id");
+const editUserCharName = document.getElementById("edit-user-char-name");
+const editUserCharImage = document.getElementById("edit-user-char-image");
+const editUserRole = document.getElementById("edit-user-role");
+const btnCloseEditUserModal = document.getElementById("btn-close-edit-user-modal");
+const btnCancelEditUser = document.getElementById("btn-cancel-edit-user");
 
 // Admin - Registrar Pedido
 const adminOrderForm = document.getElementById("admin-order-form");
@@ -270,6 +283,28 @@ function setupEventListeners() {
   adminFarmCancel.addEventListener("click", resetFarmForm);
 
   btnDangerClearMetas.addEventListener("click", handleClearAllMetas);
+
+  // Toggle de visualização das seções ADM (Olho)
+  document.querySelectorAll(".btn-toggle-admin-card").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const card = e.currentTarget.closest(".mafia-card");
+      const body = card.querySelector(".admin-card-body");
+      const icon = e.currentTarget.querySelector("i");
+      if (body && icon) {
+        const isHidden = body.classList.toggle("hidden");
+        if (isHidden) {
+          icon.className = "fa-regular fa-eye-slash text-xs md:text-sm";
+        } else {
+          icon.className = "fa-regular fa-eye text-mafia-greenNeon text-xs md:text-sm";
+        }
+      }
+    });
+  });
+
+  // Eventos do Modal de Editar Usuário
+  if (btnCloseEditUserModal) btnCloseEditUserModal.addEventListener("click", closeEditUserModal);
+  if (btnCancelEditUser) btnCancelEditUser.addEventListener("click", closeEditUserModal);
+  if (editUserForm) editUserForm.addEventListener("submit", handleEditUserSubmit);
 }
 
 // ==========================================
@@ -1077,12 +1112,12 @@ async function handleOrderSubmit(e) {
 
 async function renderPasswordsList() {
   const passwordsList = await db_getPasswords();
-  adminPasswordsTableBody.innerHTML = "";
+  adminUsersListTbody.innerHTML = "";
 
   if (passwordsList.length === 0) {
-    adminPasswordsTableBody.innerHTML = `
+    adminUsersListTbody.innerHTML = `
       <tr>
-        <td colspan="4" class="py-4 text-center text-gray-500 italic text-[10px]">Nenhuma senha registrada.</td>
+        <td colspan="4" class="py-4 text-center text-gray-500 italic text-[10px]">Nenhum usuário registrado.</td>
       </tr>
     `;
     return;
@@ -1093,11 +1128,11 @@ async function renderPasswordsList() {
       ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-green-950 border border-green-800 text-green-400">Chefão</span>`
       : `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-white/5 border border-white/20 text-white">Membro</span>`;
 
-    const isCurrent = (p.password === state.currentPassword);
+    const isCurrent = (p.id && sessionStorage.getItem("mafia_session") && JSON.parse(sessionStorage.getItem("mafia_session")).charId === p.charId);
     const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Excluir Senha";
     const btnClass = isCurrent ? "text-gray-600 cursor-not-allowed" : "text-red-500 hover:text-red-400";
     const deleteAction = isCurrent 
-      ? `alert('Você não pode excluir a senha que está usando para este login atual!')`
+      ? `alert('Você não pode excluir o usuário que está usando para este login atual!')`
       : `handleDeletePassword('${p.id}')`;
 
     const charPreview = `
@@ -1110,21 +1145,117 @@ async function renderPasswordsList() {
       </div>
     `;
 
+    // Escapar strings para o onclick
+    const escapedName = p.charName ? p.charName.replace(/'/g, "\\'") : "";
+    const escapedImg = p.charImage ? p.charImage.replace(/'/g, "\\'") : "";
+    const escapedPass = p.password ? p.password.replace(/'/g, "\\'") : "";
+
     const row = `
-      <tr class="text-xs text-gray-300">
-        <td class="py-2 pl-2 font-mono font-semibold">${p.password}</td>
-        <td class="py-2">${charPreview}</td>
-        <td class="py-2">${roleBadge}</td>
-        <td class="py-2 text-center">
+      <tr class="text-xs text-gray-300 animate-fade-in">
+        <td class="py-2.5 pl-2">${charPreview}</td>
+        <td class="py-2.5 font-mono font-semibold">${p.password}</td>
+        <td class="py-2.5">${roleBadge}</td>
+        <td class="py-2.5 text-center space-x-2">
+          <button class="text-mafia-greenLight hover:text-white font-semibold" onclick="openEditUserModal('${p.id}', '${escapedPass}', '${p.role}', '${p.charId}', '${escapedName}', '${escapedImg}')" title="Editar Usuário">
+            <i class="fa-regular fa-pen-to-square text-[11px]"></i>
+          </button>
           <button class="${btnClass} font-semibold" onclick="${deleteAction}" title="${deleteTitle}">
-            <i class="fa-regular fa-trash-can text-[10px]"></i>
+            <i class="fa-regular fa-trash-can text-[11px]"></i>
           </button>
         </td>
       </tr>
     `;
-    adminPasswordsTableBody.insertAdjacentHTML("beforeend", row);
+    adminUsersListTbody.insertAdjacentHTML("beforeend", row);
   });
 }
+
+// Funções para controle do Modal de Editar Usuários
+window.openEditUserModal = function(id, password, role, charId, charName, charImage) {
+  editUserDbId.value = id;
+  editUserPass.value = password;
+  editUserCharId.value = charId;
+  editUserCharName.value = charName;
+  editUserCharImage.value = charImage || "";
+  editUserRole.value = role;
+  editUserModal.classList.remove("hidden");
+};
+
+function closeEditUserModal() {
+  editUserModal.classList.add("hidden");
+  editUserForm.reset();
+}
+
+async function handleEditUserSubmit(e) {
+  e.preventDefault();
+  const id = editUserDbId.value;
+  const password = editUserPass.value.trim();
+  const role = editUserRole.value;
+  const charId = editUserCharId.value.trim();
+  const charName = editUserCharName.value.trim();
+  const charImage = editUserCharImage.value.trim();
+
+  if (!id || !password || !role || !charId || !charName) {
+    showToast("Por favor, preencha todos os campos obrigatórios.", "error");
+    return;
+  }
+
+  const btn = editUserForm.querySelector("button[type='submit']");
+  const origContent = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Salvando...`;
+
+  try {
+    await db_updatePassword(id, password, role, charId, charName, charImage);
+    closeEditUserModal();
+    showToast("Usuário atualizado com sucesso!");
+    
+    // Se o usuário editou o seu próprio perfil logado, atualiza imediatamente os dados visuais
+    const sessionStr = sessionStorage.getItem("mafia_session");
+    if (sessionStr) {
+      const currentSession = JSON.parse(sessionStr);
+      if (currentSession.charId === charId) {
+        state.charName = charName;
+        state.charId = charId;
+        state.charImage = charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+        state.role = role;
+        state.currentPassword = password;
+
+        sessionStorage.setItem("mafia_session", JSON.stringify({
+          authenticated: true,
+          role: role,
+          password: password,
+          charId: charId,
+          charName: charName,
+          charImage: state.charImage
+        }));
+
+        headerCharName.innerText = charName;
+        headerCharId.innerText = `ID: #${charId}`;
+        headerCharPhoto.src = state.charImage;
+
+        if (role === "admin") {
+          userBadge.innerText = "Chefão";
+          userBadge.className = "text-[9px] md:text-[10px] uppercase font-semibold tracking-widest px-2 py-0.5 rounded bg-mafia-green text-white border border-mafia-greenLight glow-green";
+        } else {
+          userBadge.innerText = "Membro";
+          userBadge.className = "text-[9px] md:text-[10px] uppercase font-semibold tracking-widest px-2 py-0.5 rounded bg-white text-mafia-black border border-white";
+          btnToggleAdminPanel.classList.add("hidden");
+          adminPanel.classList.add("hidden");
+          state.activeAdminTab = false;
+        }
+      }
+    }
+
+    loadDashboardData();
+  } catch (error) {
+    console.error(error);
+    showToast(error.message || "Erro ao atualizar usuário.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origContent;
+  }
+}
+
 
 window.handleDeletePassword = async function(id) {
   if (await showConfirm("Revogar Acesso", "Tem certeza que deseja revogar esta senha? Ela não dará mais acesso ao painel.")) {

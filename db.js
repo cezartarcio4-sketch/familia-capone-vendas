@@ -336,6 +336,56 @@ export async function db_deletePassword(id) {
   return true;
 }
 
+// 4b. Atualizar Usuário / Senha (Admin)
+export async function db_updatePassword(id, password, role, charId, charName, charImage) {
+  const defaultImg = "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+  const updatedData = {
+    password: password.trim().toLowerCase(),
+    role: role,
+    charId: charId.trim(),
+    charName: charName.trim(),
+    charImage: charImage.trim() || defaultImg
+  };
+
+  if (isFirebaseConfigured) {
+    try {
+      await initFirebase();
+      if (firestore) {
+        // Verificar se a nova senha coincide com outra senha existente (de outro documento)
+        const passwordsRef = firebaseCollection(firestore, "passwords");
+        const q = firebaseQuery(passwordsRef, firebaseWhere("password", "==", updatedData.password));
+        const querySnapshot = await firebaseGetDocs(q);
+        const otherDoc = querySnapshot.docs.find(doc => doc.id !== id);
+        if (otherDoc) {
+          throw new Error("Esta senha já está registrada para outro usuário.");
+        }
+        
+        await firebaseUpdateDoc(firebaseDoc(firestore, "passwords", id), updatedData);
+        return true;
+      }
+    } catch (error) {
+      console.error("Erro ao atualizar senha no Firebase:", error);
+      throw error;
+    }
+  }
+
+  let list = JSON.parse(localStorage.getItem("mafia_passwords") || "[]");
+  const otherMatch = list.find(item => item.password === updatedData.password && item.id !== id);
+  if (otherMatch) {
+    throw new Error("Esta senha já está registrada para outro usuário.");
+  }
+  
+  list = list.map(item => {
+    if (item.id === id) {
+      return { ...item, ...updatedData };
+    }
+    return item;
+  });
+  localStorage.setItem("mafia_passwords", JSON.stringify(list));
+  return true;
+}
+
+
 // ==========================================
 // Meta Semanal
 // ==========================================
