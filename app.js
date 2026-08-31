@@ -373,6 +373,7 @@ async function handleLoginSubmit(e) {
 
   loginError.innerHTML = "";
   writeLoginLog("Iniciando protocolo de segurança...");
+  await new Promise(resolve => setTimeout(resolve, 400));
 
   const btn = loginForm.querySelector("button[type='submit']");
   const origContent = btn.innerHTML;
@@ -381,10 +382,15 @@ async function handleLoginSubmit(e) {
 
   try {
     writeLoginLog("Conectando ao banco de dados...");
+    await new Promise(resolve => setTimeout(resolve, 400));
+    
+    writeLoginLog("Buscando credenciais de acesso...");
     const result = await db_checkPassword(password);
     
     if (result.authenticated) {
       writeLoginLog("Acesso autorizado! Carregando perfil...", "success");
+      await new Promise(resolve => setTimeout(resolve, 700));
+      
       state.currentPassword = password;
       
       sessionStorage.setItem("mafia_session", JSON.stringify({

@@ -11,12 +11,37 @@ let firebaseDoc, firebaseGetDoc, firebaseSetDoc, firebaseUpdateDoc, firebaseAddD
 // Inicializa a tabela local sempre como plano de contingência (fallback)
 setupDefaultLocalData();
 
+// Função auxiliar para impor um tempo limite (timeout) em Promises
+function promiseWithTimeout(promise, ms, timeoutErrorMsg = "Tempo limite atingido") {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(timeoutErrorMsg));
+    }, ms);
+    
+    promise
+      .then(res => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch(err => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
 // Função de inicialização sob demanda (Lazy Loading) para evitar travamento do site ao carregar
 async function initFirebase() {
   if (isFirebaseConfigured && !isFirebaseInitialized) {
     try {
-      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
-      const firestoreModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+      // Carrega os módulos CDN com tempo limite de 6 segundos
+      const loadImports = (async () => {
+        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+        const firestoreModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+        return { initializeApp, firestoreModule };
+      })();
+      
+      const { initializeApp, firestoreModule } = await promiseWithTimeout(loadImports, 6000, "Erro ao obter scripts Firebase (Conexão lenta/CDN bloqueada)");
       
       app = initializeApp(firebaseConfig);
       firestore = firestoreModule.getFirestore(app);
@@ -211,11 +236,12 @@ export async function db_checkPassword(enteredPassword) {
 
   if (isFirebaseConfigured) {
     try {
-      await initFirebase();
+      // Tenta inicializar e buscar no Firebase com tempo limite para evitar congelamento
+      await promiseWithTimeout(initFirebase(), 6000, "Conexão com o Firebase expirou.");
       if (firestore) {
         const passwordsRef = firebaseCollection(firestore, "passwords");
         const q = firebaseQuery(passwordsRef, firebaseWhere("password", "==", checkPassword));
-        const querySnapshot = await firebaseGetDocs(q);
+        const querySnapshot = await promiseWithTimeout(firebaseGetDocs(q), 5000, "Tempo de resposta do banco de dados esgotado.");
         
         if (!querySnapshot.empty) {
           const docData = querySnapshot.docs[0].data();
@@ -229,8 +255,8 @@ export async function db_checkPassword(enteredPassword) {
         }
       }
     } catch (error) {
-      console.error("Erro ao autenticar no Firebase:", error);
-      throw new Error(`Erro na conexão com o Firebase: ${error.message}`);
+      console.warn("Erro ao validar credenciais no Firebase. Utilizando fallback local:", error);
+      // Não lança o erro, permitindo que a verificação caia para o LocalStorage
     }
   }
 
