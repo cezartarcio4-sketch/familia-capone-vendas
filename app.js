@@ -1019,74 +1019,84 @@ async function renderOrders() {
   if (orders.length === 0) {
     ordersTableBody.innerHTML = `
       <tr>
-        <td colspan="6" class="py-6 text-center text-gray-500 italic text-xs">Nenhum pedido registrado no momento.</td>
+        <td colspan="4" class="py-6 text-center text-gray-500 italic text-xs">Nenhum pedido registrado no momento.</td>
       </tr>
     `;
     return;
   }
 
   orders.forEach(o => {
-    let dateFormatted = o.date;
-    try {
-      const parts = o.date.split("-");
-      if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
-    } catch(e){}
-
-    const statusBadge = o.status === "pago"
-      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-950/40 border border-green-800 text-green-400"><i class="fa-solid fa-circle-check"></i> Pago</span>`
-      : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/20 text-white"><i class="fa-solid fa-clock"></i> Pendente</span>`;
-
-    let adminBtns = "";
-    if (state.role === "admin") {
-      const payBtn = o.status === "pendente"
-        ? `<button class="text-green-500 hover:text-green-400 font-semibold btn-pay-order" onclick="handlePayOrder('${o.id}')" title="Marcar como Pago"><i class="fa-solid fa-check-double text-xs"></i></button>`
-        : `<span class="text-gray-600 select-none"><i class="fa-solid fa-check text-xs"></i></span>`;
-        
-      adminBtns = `
-        <div class="flex items-center justify-center gap-3">
-          ${payBtn}
-          <button class="text-red-500 hover:text-red-400 font-semibold btn-delete-order" onclick="handleDeleteOrder('${o.id}')" title="Remover Pedido"><i class="fa-regular fa-trash-can text-xs"></i></button>
-        </div>
-      `;
+    // Formatar cores/classes com base no status selecionado
+    let statusClass = "bg-white/5 border-white/20 text-white";
+    if (o.status === "pago") {
+      statusClass = "bg-green-950/40 border-green-800 text-green-400";
+    } else if (o.status === "entregue") {
+      statusClass = "bg-cyan-950/40 border-cyan-800 text-cyan-400";
     }
 
+    const selectStatus = `
+      <select class="bg-mafia-black border border-gray-800 text-[10px] md:text-xs rounded px-1.5 py-0.5 focus:outline-none focus:border-mafia-green font-semibold cursor-pointer text-center ${statusClass} select-order-status" data-id="${o.id}">
+        <option value="pendente" class="bg-mafia-dark text-white" ${o.status === "pendente" ? "selected" : ""}>Pendente</option>
+        <option value="pago" class="bg-mafia-dark text-green-400" ${o.status === "pago" ? "selected" : ""}>Pago</option>
+        <option value="entregue" class="bg-mafia-dark text-cyan-400" ${o.status === "entregue" ? "selected" : ""}>Entregue</option>
+      </select>
+    `;
+
+    const deleteBtn = `
+      <button class="text-red-500 hover:text-red-400 font-semibold btn-delete-order" data-id="${o.id}" title="Excluir Pedido">
+        <i class="fa-regular fa-trash-can text-xs md:text-sm"></i>
+      </button>
+    `;
+
     const row = `
-      <tr class="text-[11px] md:text-xs text-gray-300">
-        <td class="py-2.5 pl-3 font-mono font-semibold text-gray-500">${dateFormatted}</td>
-        <td class="py-2.5 font-bold text-white">${o.faction}</td>
-        <td class="py-2.5 text-gray-200">${o.product}</td>
-        <td class="py-2.5 text-center font-mono font-bold">${o.quantity}</td>
-        <td class="py-2.5 text-right pr-3 font-mono">${statusBadge}</td>
-        <td class="admin-action-cell hidden py-2.5 text-center">${adminBtns}</td>
+      <tr class="text-[10px] md:text-xs text-gray-300">
+        <td class="py-2 pl-2 font-bold text-white max-w-[80px] md:max-w-[150px] truncate" title="${o.faction}">${o.faction}</td>
+        <td class="py-2 text-gray-200">
+          <span class="font-medium">${o.product}</span>
+          <span class="text-gray-500 font-mono text-[9px] md:text-[10px] ml-1">(${o.quantity})</span>
+        </td>
+        <td class="py-2 text-center select-status-cell">
+          ${selectStatus}
+        </td>
+        <td class="py-2 text-center">
+          ${deleteBtn}
+        </td>
       </tr>
     `;
     ordersTableBody.insertAdjacentHTML("beforeend", row);
   });
+
+  // Vincula ouvintes para alteração de status
+  document.querySelectorAll(".select-order-status").forEach(select => {
+    select.addEventListener("change", async (e) => {
+      const id = e.target.getAttribute("data-id");
+      const newStatus = e.target.value;
+      try {
+        await db_updateOrderStatus(id, newStatus);
+        showToast("Status do pedido atualizado!");
+        loadDashboardData();
+      } catch (err) {
+        showToast("Erro ao atualizar status do pedido.", "error");
+      }
+    });
+  });
+
+  // Vincula ouvintes para exclusão de pedido
+  document.querySelectorAll(".btn-delete-order").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      const id = e.currentTarget.getAttribute("data-id");
+      if (await showConfirm("Excluir Pedido", "Tem certeza que deseja remover este pedido permanentemente?")) {
+        try {
+          await db_deleteOrder(id);
+          showToast("Pedido removido com sucesso!");
+          loadDashboardData();
+        } catch (err) {
+          showToast("Erro ao excluir pedido.", "error");
+        }
+      }
+    });
+  });
 }
-
-window.handlePayOrder = async function(id) {
-  if (await showConfirm("Confirmar Pagamento", "Deseja realmente marcar este pedido como PAGO? Isso notificará os membros.")) {
-    try {
-      await db_updateOrderStatus(id, "pago");
-      loadDashboardData();
-      showToast("Pedido atualizado para PAGO!");
-    } catch(e) {
-      showToast("Erro ao atualizar status do pedido.", "error");
-    }
-  }
-};
-
-window.handleDeleteOrder = async function(id) {
-  if (await showConfirm("Excluir Pedido", "Tem certeza que deseja remover este pedido permanentemente?")) {
-    try {
-      await db_deleteOrder(id);
-      loadDashboardData();
-      showToast("Pedido removido!");
-    } catch(e) {
-      showToast("Erro ao remover pedido.", "error");
-    }
-  }
-};
 
 async function handleOrderSubmit(e) {
   e.preventDefault();

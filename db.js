@@ -836,7 +836,8 @@ export async function db_addOrder(faction, product, quantity, status, date) {
 }
 
 export async function db_updateOrderStatus(id, newStatus) {
-  const status = newStatus === "pago" ? "pago" : "pendente";
+  const allowed = ["pendente", "pago", "entregue"];
+  const status = allowed.includes(newStatus) ? newStatus : "pendente";
 
   if (isFirebaseConfigured) {
     try {
