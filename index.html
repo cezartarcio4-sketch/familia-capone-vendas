@@ -157,241 +157,287 @@
           
           <!-- Formulários Administrativos (Coluna 1) -->
           <div class="space-y-6 lg:col-span-1">
-            
-            <!-- Gerenciamento de Senhas -->
+            <!-- Gerenciamento de Senhas (Colapsável) -->
             <div class="mafia-card p-5">
-              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2">
-                <i class="fa-solid fa-key text-mafia-greenNeon"></i> Gerenciar Senhas
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header" data-target="admin-passwords-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-key text-mafia-greenNeon"></i> Cadastrar Nova Senha
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
               </h3>
               
-              <form id="admin-password-form" class="space-y-3 mb-4 text-left">
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Nova Senha de Acesso</label>
-                  <input type="text" id="admin-new-pass" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: forest44">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
+              <div id="admin-passwords-content" class="hidden">
+                <form id="admin-password-form" class="space-y-3 text-left">
                   <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">ID do Personagem</label>
-                    <input type="text" id="admin-new-char-id" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: 102">
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Nova Senha de Acesso</label>
+                    <input type="text" id="admin-new-pass" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: forest44">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">ID do Personagem</label>
+                      <input type="text" id="admin-new-char-id" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: 102">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Nome do Personagem</label>
+                      <input type="text" id="admin-new-char-name" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: Tony Montana">
+                    </div>
                   </div>
                   <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Nome do Personagem</label>
-                    <input type="text" id="admin-new-char-name" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: Tony Montana">
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Link da Imagem do Personagem</label>
+                    <input type="url" id="admin-new-char-image" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="https://i.postimg.cc/... (Opcional)">
                   </div>
-                </div>
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Link da Imagem do Personagem</label>
-                  <input type="url" id="admin-new-char-image" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="https://i.postimg.cc/... (Opcional)">
-                </div>
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Cargo (Nível de Acesso)</label>
-                  <select id="admin-pass-role" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm">
-                    <option value="member">Membro (Visualizador)</option>
-                    <option value="admin">Chefão (Total)</option>
-                  </select>
-                </div>
-                <button type="submit" class="btn-mafia-green w-full py-2 text-xs rounded uppercase font-semibold">Cadastrar Senha</button>
-              </form>
-
-              <div class="overflow-x-auto max-h-42 overflow-y-auto mt-4">
-                <table class="w-full text-left text-xs">
-                  <thead>
-                    <tr class="border-b border-gray-800 text-gray-400 text-[10px] uppercase">
-                      <th class="pb-1.5 pl-2">Senha</th>
-                      <th class="pb-1.5">Personagem (ID)</th>
-                      <th class="pb-1.5">Cargo</th>
-                      <th class="pb-1.5 text-center w-10">Ação</th>
-                    </tr>
-                  </thead>
-                  <tbody id="admin-passwords-table-body" class="divide-y divide-gray-800/40">
-                    <!-- Inserido dinamicamente via JS -->
-                  </tbody>
-                </table>
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Cargo (Nível de Acesso)</label>
+                    <select id="admin-pass-role" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm">
+                      <option value="member">Membro (Visualizador)</option>
+                      <option value="admin">Chefão (Total)</option>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn-mafia-green w-full py-2 text-xs rounded uppercase font-semibold">Cadastrar Senha</button>
+                </form>
               </div>
             </div>
 
-            <!-- Configurar Meta Semanal -->
+            <!-- Membros Registrados (Colapsável & Dinâmico) -->
             <div class="mafia-card p-5">
-              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2">
-                <i class="fa-solid fa-trophy text-mafia-greenNeon"></i> Configurar Meta Semanal
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header" data-target="admin-users-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-users text-mafia-greenNeon"></i> Membros Registrados
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
               </h3>
-              <form id="admin-weekly-goal-form" class="space-y-3 text-left">
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Ícone da Recompensa</label>
-                  <select id="admin-weekly-icon" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm">
-                    <option value="car">🚗 Carro</option>
-                    <option value="money">💵 Dinheiro</option>
-                    <option value="diamond">💎 Diamante</option>
-                    <option value="gun">🔫 Armas</option>
-                    <option value="skin">👕 SKIN / Vestuário</option>
-                  </select>
+              
+              <div id="admin-users-content" class="hidden">
+                <div class="overflow-y-auto max-h-64 pr-1 text-left space-y-2" id="admin-users-list">
+                  <!-- Inserido dinamicamente via JS (Substitui tabela antiga por cards responsivos) -->
                 </div>
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Prêmio (Produto)</label>
-                  <input type="text" id="admin-weekly-prize" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: Porsche 911 ou R$ 500k">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Valor Estimativo</label>
-                    <input type="text" id="admin-weekly-value" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: R$ 1.500.000">
-                  </div>
-                  <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade Alvo</label>
-                    <input type="number" id="admin-weekly-target" required min="1" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="500">
-                  </div>
-                </div>
-                <button type="submit" class="btn-mafia-green w-full py-2.5 text-xs rounded uppercase font-semibold">Salvar Meta Semanal</button>
-              </form>
+              </div>
             </div>
 
-            <!-- Adicionar Pedido -->
+            <!-- Configurar Meta Semanal (Colapsável) -->
             <div class="mafia-card p-5">
-              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2">
-                <i class="fa-solid fa-file-invoice text-mafia-greenNeon"></i> Registrar Pedido
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header" data-target="admin-weekly-goal-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-trophy text-mafia-greenNeon"></i> Configurar Meta Semanal
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
               </h3>
-              <form id="admin-order-form" class="space-y-4 text-left">
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Família / FAC de Destino</label>
-                  <input type="text" id="admin-order-fac" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="Ex: Ballas / Vagos / CPX">
-                </div>
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Produto do Pedido</label>
-                  <select id="admin-order-prod" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm">
-                    <option value="" disabled selected>Selecione um produto</option>
-                  </select>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
+              
+              <div id="admin-weekly-goal-content" class="hidden">
+                <form id="admin-weekly-goal-form" class="space-y-3 text-left">
                   <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade</label>
-                    <input type="number" id="admin-order-qty" required min="1" class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="10">
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Ícone da Recompensa</label>
+                    <select id="admin-weekly-icon" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm">
+                      <option value="car">🚗 Carro</option>
+                      <option value="money">💵 Dinheiro</option>
+                      <option value="diamond">💎 Diamante</option>
+                      <option value="gun">🔫 Armas</option>
+                      <option value="skin">👕 SKIN / Vestuário</option>
+                    </select>
                   </div>
                   <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Data</label>
-                    <input type="date" id="admin-order-date" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm">
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Prêmio (Produto)</label>
+                    <input type="text" id="admin-weekly-prize" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: Porsche 911 ou R$ 500k">
                   </div>
-                </div>
-                <div>
-                  <span class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">Status do Pedido</span>
-                  <div class="flex gap-2">
-                    <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
-                      <input type="radio" name="admin-order-status" value="pendente" checked class="accent-mafia-green">
-                      <span class="font-semibold text-gray-200">Pendente</span>
-                    </label>
-                    <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
-                      <input type="radio" name="admin-order-status" value="pago" class="accent-mafia-green">
-                      <span class="font-semibold text-gray-200">Pago</span>
-                    </label>
-                    <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
-                      <input type="radio" name="admin-order-status" value="entregue" class="accent-mafia-green">
-                      <span class="font-semibold text-gray-200">Entregue</span>
-                    </label>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Valor Estimativo</label>
+                      <input type="text" id="admin-weekly-value" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: R$ 1.500.000">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade Alvo</label>
+                      <input type="number" id="admin-weekly-target" required min="1" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="500">
+                    </div>
                   </div>
-                </div>
-                <button type="submit" class="btn-mafia-green w-full py-2.5 text-xs md:text-sm rounded uppercase font-semibold">Registrar Pedido</button>
-              </form>
+                  <button type="submit" class="btn-mafia-green w-full py-2.5 text-xs rounded uppercase font-semibold">Salvar Meta Semanal</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Adicionar Pedido (Colapsável) -->
+            <div class="mafia-card p-5">
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header" data-target="admin-register-order-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-file-invoice text-mafia-greenNeon"></i> Registrar Pedido
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
+              </h3>
+              
+              <div id="admin-register-order-content" class="hidden">
+                <form id="admin-order-form" class="space-y-4 text-left">
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Família / FAC de Destino</label>
+                    <input type="text" id="admin-order-fac" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="Ex: Ballas / Vagos / CPX">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Produto do Pedido</label>
+                    <select id="admin-order-prod" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm">
+                      <option value="" disabled selected>Selecione um produto</option>
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade</label>
+                      <input type="number" id="admin-order-qty" required min="1" class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="10">
+                    </div>
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Data</label>
+                      <input type="date" id="admin-order-date" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm">
+                    </div>
+                  </div>
+                  <div>
+                    <span class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">Status do Pedido</span>
+                    <div class="flex gap-2">
+                      <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
+                        <input type="radio" name="admin-order-status" value="pendente" checked class="accent-mafia-green">
+                        <span class="font-semibold text-gray-200">Pendente</span>
+                      </label>
+                      <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
+                        <input type="radio" name="admin-order-status" value="pago" class="accent-mafia-green">
+                        <span class="font-semibold text-gray-200">Pago</span>
+                      </label>
+                      <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
+                        <input type="radio" name="admin-order-status" value="entregue" class="accent-mafia-green">
+                        <span class="font-semibold text-gray-200">Entregue</span>
+                      </label>
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-mafia-green w-full py-2.5 text-xs md:text-sm rounded uppercase font-semibold">Registrar Pedido</button>
+                </form>
+              </div>
             </div>
           </div>
 
           <!-- Gerenciar Rotas de Farm & Catálogo de Itens (Coluna 2 e 3) -->
           <div class="space-y-6 lg:col-span-2">
             
-            <!-- Monitoramento Geral de Metas de Todos os Usuários -->
+            <!-- Monitoramento Geral de Metas de Todos os Usuários (Colapsável) -->
             <div class="mafia-card p-5">
-              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2">
-                <i class="fa-solid fa-users-viewfinder text-mafia-greenLight"></i> Monitoramento Geral: Envios de Todos os Membros
-              </h3>
-              <div id="admin-all-metas-feed" class="space-y-3 max-h-72 overflow-y-auto pr-1 text-left w-full">
-                <!-- Inserido dinamicamente via JS -->
-              </div>
-            </div>
-
-            <!-- Gerenciar Catálogo (Produtos & Materiais) -->
-            <div class="mafia-card p-5">
-              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2">
-                <i class="fa-solid fa-boxes-stacked text-mafia-greenLight"></i> Catálogo: Registrar Produtos & Materiais de Farm
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header" data-target="admin-monitoring-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-users-viewfinder text-mafia-greenLight"></i> Monitoramento Geral: Envios de Todos os Membros
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
               </h3>
               
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
-                <!-- Coluna: Produtos -->
-                <div class="space-y-3">
-                  <h4 class="text-xs uppercase font-bold tracking-wider text-mafia-greenNeon border-b border-gray-800/60 pb-1">1. Cadastrar Produto</h4>
-                  <form id="admin-product-add-form" class="flex gap-2">
-                    <input type="text" id="admin-new-product-name" required class="mafia-input flex-1 px-3 py-1.5 text-xs" placeholder="Ex: Metanfetamina">
-                    <button type="submit" class="btn-mafia-green px-3 py-1.5 text-xs rounded">Adicionar</button>
-                  </form>
-                  <div class="overflow-y-auto max-h-36 border border-gray-800/40 rounded p-1.5 bg-mafia-dark/30">
-                    <ul id="admin-products-list" class="divide-y divide-gray-800/40 text-xs">
-                      <!-- Preenchido via JS -->
-                    </ul>
-                  </div>
+              <div id="admin-monitoring-content" class="hidden">
+                <div id="admin-all-metas-feed" class="space-y-3 max-h-72 overflow-y-auto pr-1 text-left w-full">
+                  <!-- Inserido dinamicamente via JS -->
                 </div>
+              </div>
+            </div>
 
-                <!-- Coluna: Materiais -->
-                <div class="space-y-3">
-                  <h4 class="text-xs uppercase font-bold tracking-wider text-mafia-greenNeon border-b border-gray-800/60 pb-1">2. Cadastrar Material de Farm</h4>
-                  <form id="admin-material-add-form" class="flex gap-2">
-                    <input type="text" id="admin-new-material-name" required class="mafia-input flex-1 px-3 py-1.5 text-xs" placeholder="Ex: Pólvora">
-                    <button type="submit" class="btn-mafia-green px-3 py-1.5 text-xs rounded">Adicionar</button>
-                  </form>
-                  <div class="overflow-y-auto max-h-36 border border-gray-800/40 rounded p-1.5 bg-mafia-dark/30">
-                    <ul id="admin-materials-list" class="divide-y divide-gray-800/40 text-xs">
-                      <!-- Preenchido via JS -->
-                    </ul>
+            <!-- Gerenciar Catálogo (Produtos & Materiais) (Colapsável) -->
+            <div class="mafia-card p-5">
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header" data-target="admin-catalog-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-boxes-stacked text-mafia-greenLight"></i> Catálogo: Registrar Produtos & Materiais
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
+              </h3>
+              
+              <div id="admin-catalog-content" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-left">
+                  <!-- Coluna: Produtos -->
+                  <div class="space-y-3">
+                    <h4 class="text-xs uppercase font-bold tracking-wider text-mafia-greenNeon border-b border-gray-800/60 pb-1">1. Cadastrar Produto</h4>
+                    <form id="admin-product-add-form" class="flex gap-2">
+                      <input type="text" id="admin-new-product-name" required class="mafia-input flex-1 px-3 py-1.5 text-xs" placeholder="Ex: Metanfetamina">
+                      <button type="submit" class="btn-mafia-green px-3 py-1.5 text-xs rounded">Adicionar</button>
+                    </form>
+                    <div class="overflow-y-auto max-h-36 border border-gray-800/40 rounded p-1.5 bg-mafia-dark/30">
+                      <ul id="admin-products-list" class="divide-y divide-gray-800/40 text-xs">
+                        <!-- Preenchido via JS -->
+                      </ul>
+                    </div>
+                  </div>
+
+                  <!-- Coluna: Materiais -->
+                  <div class="space-y-3">
+                    <h4 class="text-xs uppercase font-bold tracking-wider text-mafia-greenNeon border-b border-gray-800/60 pb-1">2. Cadastrar Material de Farm</h4>
+                    <form id="admin-material-add-form" class="flex gap-2">
+                      <input type="text" id="admin-new-material-name" required class="mafia-input flex-1 px-3 py-1.5 text-xs" placeholder="Ex: Pólvora">
+                      <button type="submit" class="btn-mafia-green px-3 py-1.5 text-xs rounded">Adicionar</button>
+                    </form>
+                    <div class="overflow-y-auto max-h-36 border border-gray-800/40 rounded p-1.5 bg-mafia-dark/30">
+                      <ul id="admin-materials-list" class="divide-y divide-gray-800/40 text-xs">
+                        <!-- Preenchido via JS -->
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <!-- Gerenciar Tabela de Preço das Armas -->
+            <!-- Gerenciar Tabela de Preço das Armas (Colapsável) -->
             <div class="mafia-card p-5">
-              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center gap-2 border-b border-gray-800 pb-2 text-center sm:text-left">
-                <i class="fa-solid fa-list-check text-mafia-greenLight"></i> Gerenciar Tabela de Preços das Armas
+              <h3 class="font-mafia text-base md:text-lg font-bold text-gray-200 mb-4 flex items-center justify-between border-b border-gray-800 pb-2 cursor-pointer toggle-card-header text-center sm:text-left" data-target="admin-weapons-prices-content">
+                <span class="flex items-center gap-2">
+                  <i class="fa-solid fa-list-check text-mafia-greenLight"></i> Gerenciar Tabela de Preços
+                </span>
+                <button type="button" class="text-gray-500 hover:text-white transition">
+                  <i class="fa-regular fa-eye-slash text-xs md:text-sm toggle-eye-icon"></i>
+                </button>
               </h3>
 
-              <form id="admin-farm-form" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6 bg-mafia-dark/50 p-4 rounded border border-gray-800 text-left">
-                <input type="hidden" id="admin-farm-id">
-                <div class="md:col-span-2">
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Arma / Item</label>
-                  <input type="text" id="admin-farm-title" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="Ex: Glock-18 ou Fuzil G3">
-                </div>
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Preço de Venda</label>
-                  <input type="text" id="admin-farm-price" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="Ex: R$ 120.000">
-                </div>
-                <div>
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Categoria</label>
-                  <select id="admin-farm-diff" class="mafia-input w-full px-3 py-2 text-xs md:text-sm">
-                    <option value="Pistola">Pistola</option>
-                    <option value="Fuzil">Fuzil</option>
-                    <option value="Submetralhadora">Submetralhadora</option>
-                    <option value="Equipamento">Equipamento</option>
-                    <option value="Munição">Munição</option>
-                  </select>
-                </div>
-                <div class="md:col-span-4">
-                  <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Detalhes / Observações</label>
-                  <textarea id="admin-farm-desc" required rows="2" class="mafia-input w-full px-3 py-2 text-xs md:text-sm resize-none" placeholder="Especificações, acompanhamentos ou regras..."></textarea>
-                </div>
-                <div class="md:col-span-4 flex justify-end gap-2">
-                  <button type="button" id="admin-farm-cancel" class="hidden btn-mafia-dark px-4 py-1.5 text-xs rounded">Cancelar</button>
-                  <button type="submit" id="admin-farm-submit" class="btn-mafia-white px-6 py-1.5 text-xs rounded">Salvar Preço</button>
-                </div>
-              </form>
+              <div id="admin-weapons-prices-content" class="hidden">
+                <form id="admin-farm-form" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-6 bg-mafia-dark/50 p-4 rounded border border-gray-800 text-left">
+                  <input type="hidden" id="admin-farm-id">
+                  <div class="md:col-span-2">
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Arma / Item</label>
+                    <input type="text" id="admin-farm-title" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="Ex: Glock-18 ou Fuzil G3">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Preço de Venda</label>
+                    <input type="text" id="admin-farm-price" required class="mafia-input w-full px-3 py-2 text-xs md:text-sm" placeholder="Ex: R$ 120.000">
+                  </div>
+                  <div>
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Categoria</label>
+                    <select id="admin-farm-diff" class="mafia-input w-full px-3 py-2 text-xs md:text-sm">
+                      <option value="Pistola">Pistola</option>
+                      <option value="Fuzil">Fuzil</option>
+                      <option value="Submetralhadora">Submetralhadora</option>
+                      <option value="Equipamento">Equipamento</option>
+                      <option value="Munição">Munição</option>
+                    </select>
+                  </div>
+                  <div class="md:col-span-4">
+                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Detalhes / Observações</label>
+                    <textarea id="admin-farm-desc" required rows="2" class="mafia-input w-full px-3 py-2 text-xs md:text-sm resize-none" placeholder="Especificações, acompanhamentos ou regras..."></textarea>
+                  </div>
+                  <div class="md:col-span-4 flex justify-end gap-2">
+                    <button type="button" id="admin-farm-cancel" class="hidden btn-mafia-dark px-4 py-1.5 text-xs rounded">Cancelar</button>
+                    <button type="submit" id="admin-farm-submit" class="btn-mafia-white px-6 py-1.5 text-xs rounded">Salvar Preço</button>
+                  </div>
+                </form>
 
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs md:text-sm">
-                  <thead>
-                    <tr class="border-b border-gray-800 text-gray-400 text-[10px] uppercase">
-                      <th class="pb-2">Arma / Item</th>
-                      <th class="pb-2">Preço</th>
-                      <th class="pb-2">Categoria</th>
-                      <th class="pb-2 text-right">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody id="admin-farm-table-body" class="divide-y divide-gray-800/40">
-                    <!-- Inserido dinamicamente via JS -->
-                  </tbody>
-                </table>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs md:text-sm">
+                    <thead>
+                      <tr class="border-b border-gray-800 text-gray-400 text-[10px] uppercase">
+                        <th class="pb-2">Arma / Item</th>
+                        <th class="pb-2">Preço</th>
+                        <th class="pb-2">Categoria</th>
+                        <th class="pb-2 text-right">Ações</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-farm-table-body" class="divide-y divide-gray-800/40">
+                      <!-- Inserido dinamicamente via JS -->
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 

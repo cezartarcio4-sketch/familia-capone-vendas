@@ -82,7 +82,7 @@ const adminNewCharId = document.getElementById("admin-new-char-id");
 const adminNewCharName = document.getElementById("admin-new-char-name");
 const adminNewCharImage = document.getElementById("admin-new-char-image");
 const adminPassRole = document.getElementById("admin-pass-role");
-const adminPasswordsTableBody = document.getElementById("admin-passwords-table-body");
+const adminUsersList = document.getElementById("admin-users-list");
 
 // Admin - Registrar Pedido
 const adminOrderForm = document.getElementById("admin-order-form");
@@ -271,6 +271,34 @@ function setupEventListeners() {
   adminFarmCancel.addEventListener("click", resetFarmForm);
 
   btnDangerClearMetas.addEventListener("click", handleClearAllMetas);
+
+  // Lógica global para colapsar cards administrativos (Função do Olho)
+  document.querySelectorAll(".toggle-card-header").forEach(header => {
+    header.addEventListener("click", () => {
+      const targetId = header.getAttribute("data-target");
+      const targetContent = document.getElementById(targetId);
+      const eyeIcon = header.querySelector(".toggle-eye-icon");
+      
+      if (targetContent) {
+        const isHidden = targetContent.classList.contains("hidden");
+        if (isHidden) {
+          targetContent.classList.remove("hidden");
+          targetContent.classList.add("animate-fade-in");
+          if (eyeIcon) {
+            eyeIcon.classList.remove("fa-eye-slash");
+            eyeIcon.classList.add("fa-eye", "text-mafia-greenNeon");
+          }
+        } else {
+          targetContent.classList.add("hidden");
+          targetContent.classList.remove("animate-fade-in");
+          if (eyeIcon) {
+            eyeIcon.classList.remove("fa-eye", "text-mafia-greenNeon");
+            eyeIcon.classList.add("fa-eye-slash");
+          }
+        }
+      }
+    });
+  });
 }
 
 // ==========================================
@@ -1188,52 +1216,50 @@ async function handleOrderSubmit(e) {
 
 async function renderPasswordsList() {
   const passwordsList = await db_getPasswords();
-  adminPasswordsTableBody.innerHTML = "";
+  if (!adminUsersList) return;
+
+  adminUsersList.innerHTML = "";
 
   if (passwordsList.length === 0) {
-    adminPasswordsTableBody.innerHTML = `
-      <tr>
-        <td colspan="4" class="py-4 text-center text-gray-500 italic text-[10px]">Nenhuma senha registrada.</td>
-      </tr>
-    `;
+    adminUsersList.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-4">Nenhum membro cadastrado.</p>`;
     return;
   }
 
   passwordsList.forEach(p => {
-    const roleBadge = p.role === "admin"
-      ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-green-950 border border-green-800 text-green-400">Chefão</span>`
-      : `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-white/5 border border-white/20 text-white">Membro</span>`;
+    const roleLabel = p.role === "admin" ? "Chefão" : "Membro";
+    const roleColor = p.role === "admin"
+      ? "text-mafia-greenNeon border-mafia-greenLight/30 bg-mafia-green/10"
+      : "text-gray-300 border-gray-800 bg-white/5";
 
     const isCurrent = (p.password === state.currentPassword);
-    const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Excluir Senha";
+    const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Revogar Acesso";
     const btnClass = isCurrent ? "text-gray-600 cursor-not-allowed" : "text-red-500 hover:text-red-400";
     const deleteAction = isCurrent 
       ? `alert('Você não pode excluir a senha que está usando para este login atual!')`
       : `handleDeletePassword('${p.id}')`;
 
-    const charPreview = `
-      <div class="flex items-center space-x-1.5 text-left">
-        <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-6 h-6 rounded-full object-cover border border-mafia-green/20">
-        <div class="min-w-0">
-          <div class="font-bold text-gray-200 text-[10px] md:text-xs truncate max-w-[80px] md:max-w-[120px]">${p.charName || 'Desconhecido'}</div>
-          <div class="text-[8px] text-gray-500 font-mono">ID: #${p.charId || '0'}</div>
+    const card = `
+      <div class="flex items-center justify-between p-2.5 rounded bg-mafia-dark/40 border border-gray-800/60 mb-2 hover:border-mafia-green/20 transition duration-150 animate-fade-in">
+        <div class="flex items-center space-x-2.5 min-w-0">
+          <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-9 h-9 rounded-full object-cover border border-mafia-green/20 shrink-0">
+          <div class="min-w-0">
+            <div class="font-bold text-gray-200 text-xs md:text-sm truncate" title="${p.charName || 'Desconhecido'}">${p.charName || 'Desconhecido'}</div>
+            <div class="flex items-center gap-1.5 text-[9px] text-gray-500 font-mono mt-0.5">
+              <span>ID: #${p.charId || '0'}</span>
+              <span>•</span>
+              <span>Senha: <span class="font-bold text-gray-400 font-sans">${p.password}</span></span>
+            </div>
+          </div>
+        </div>
+        <div class="shrink-0 flex items-center gap-2.5">
+          <span class="px-2 py-0.5 rounded text-[8px] font-bold border ${roleColor}">${roleLabel}</span>
+          <button class="${btnClass} font-semibold transition" onclick="${deleteAction}" title="${deleteTitle}">
+            <i class="fa-regular fa-trash-can text-[11px]"></i>
+          </button>
         </div>
       </div>
     `;
-
-    const row = `
-      <tr class="text-xs text-gray-300">
-        <td class="py-2 pl-2 font-mono font-semibold">${p.password}</td>
-        <td class="py-2">${charPreview}</td>
-        <td class="py-2">${roleBadge}</td>
-        <td class="py-2 text-center">
-          <button class="${btnClass} font-semibold" onclick="${deleteAction}" title="${deleteTitle}">
-            <i class="fa-regular fa-trash-can text-[10px]"></i>
-          </button>
-        </td>
-      </tr>
-    `;
-    adminPasswordsTableBody.insertAdjacentHTML("beforeend", row);
+    adminUsersList.insertAdjacentHTML("beforeend", card);
   });
 }
 
