@@ -78,19 +78,7 @@
         </button>
       </form>
 
-      <!-- Divisor e Botões de Teste Demonstrativos (Lado a lado) -->
-      <div id="login-test-container" class="w-full border-t border-gray-800/60 my-4 pt-4 flex flex-col items-center">
-        <div class="grid grid-cols-2 gap-2.5 w-full">
-          <button type="button" id="btn-login-test" class="btn-mafia-dark py-2.5 rounded flex justify-center items-center space-x-1.5 font-mono text-[9px] md:text-[10px] uppercase tracking-wider hover:border-mafia-green/50 transition duration-150">
-            <i class="fa-solid fa-flask text-mafia-greenLight"></i>
-            <span>Membro Teste</span>
-          </button>
-          <button type="button" id="btn-login-test-adm" class="btn-mafia-dark py-2.5 rounded flex justify-center items-center space-x-1.5 font-mono text-[9px] md:text-[10px] uppercase tracking-wider hover:border-mafia-green/50 transition duration-150">
-            <i class="fa-solid fa-user-shield text-mafia-greenLight"></i>
-            <span>Chefão Teste</span>
-          </button>
-        </div>
-      </div>
+
 
       <!-- SEQUENCIA DE BEM-VINDO (IMERSÃO RP) -->
       <div id="login-welcome-sequence" class="hidden w-full min-h-[160px] flex flex-col items-center justify-center text-center font-mono py-4">
@@ -730,19 +718,8 @@
         <p class="text-[9px] md:text-[10px] text-gray-400 mt-1">Valores oficiais de venda da organização</p>
       </div>
 
-      <div class="overflow-y-auto flex-grow pr-1 text-left w-full">
-        <table class="w-full text-left text-xs md:text-sm">
-          <thead>
-            <tr class="border-b border-gray-800 text-gray-400 text-[10px] uppercase">
-              <th class="pb-2">Arma / Item</th>
-              <th class="pb-2">Categoria</th>
-              <th class="pb-2 text-right pr-2">Preço de Venda</th>
-            </tr>
-          </thead>
-          <tbody id="price-table-body" class="divide-y divide-gray-800/40 text-gray-200">
-            <!-- Inserido dinamicamente via JS -->
-          </tbody>
-        </table>
+      <div class="overflow-y-auto flex-grow pr-1 text-left w-full" id="price-table-content">
+        <!-- Inserido dinamicamente via JS -->
       </div>
       
       <div class="pt-3 border-t border-gray-800/60 mt-4">

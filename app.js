@@ -245,15 +245,7 @@ function setupEventListeners() {
   togglePasswordVisibility.addEventListener("click", togglePasswordTextVisibility);
   btnLogout.addEventListener("click", handleLogout);
 
-  // Escuta do Botão de Login Teste (Demonstrativo)
-  const btnLoginTest = document.getElementById("btn-login-test");
-  if (btnLoginTest) {
-    btnLoginTest.addEventListener("click", handleLoginTestClick);
-  }
-  const btnLoginTestAdm = document.getElementById("btn-login-test-adm");
-  if (btnLoginTestAdm) {
-    btnLoginTestAdm.addEventListener("click", handleLoginTestAdmClick);
-  }
+
 
   btnOpenMetaModal.addEventListener("click", openMetaModal);
   btnCloseMetaModal.addEventListener("click", closeMetaModal);
@@ -378,12 +370,10 @@ async function handleLoginSubmit(e) {
       
       // Ocultar elementos de login e iniciar sequência de boas-vindas interativa
       const loginTitle = loginScreen.querySelector("h2");
-      const loginTestContainer = document.getElementById("login-test-container");
 
       if (loginTitle) loginTitle.classList.add("hidden");
       loginForm.classList.add("hidden");
       loginError.classList.add("hidden");
-      if (loginTestContainer) loginTestContainer.classList.add("hidden");
       
       const welcomeSequence = document.getElementById("login-welcome-sequence");
       const welcomeTextContainer = document.getElementById("welcome-text-container");
@@ -401,7 +391,6 @@ async function handleLoginSubmit(e) {
       // Reseta a tela de login para estados futuros
       if (loginTitle) loginTitle.classList.remove("hidden");
       loginForm.classList.remove("hidden");
-      if (loginTestContainer) loginTestContainer.classList.remove("hidden");
       welcomeSequence.classList.add("hidden");
     } else {
       writeLoginLog("Credencial inválida. Esta senha não possui cadastro!", "error");
@@ -420,115 +409,7 @@ async function handleLoginSubmit(e) {
   }
 }
 
-// Handler do Login de Teste Demonstrativo
-async function handleLoginTestClick(e) {
-  e.preventDefault();
-  
-  const welcomeSequence = document.getElementById("login-welcome-sequence");
-  const welcomeTextContainer = document.getElementById("welcome-text-container");
-  const loginTestContainer = document.getElementById("login-test-container");
-  const btnTest = document.getElementById("btn-login-test");
 
-  btnTest.disabled = true;
-  const origContent = btnTest.innerHTML;
-  btnTest.innerHTML = `<i class="fa-solid fa-spinner animate-spin mr-1"></i> Acessando...`;
-
-  // Informações do personagem de demonstração
-  const testChar = {
-    authenticated: true,
-    role: "member", // Perfil como membro da organização
-    password: "demonstrativo_teste",
-    charId: "777",
-    charName: "Membro Teste",
-    charImage: "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png"
-  };
-
-  // Salva no sessionStorage para manter autenticado na simulação
-  sessionStorage.setItem("mafia_session", JSON.stringify(testChar));
-
-  // Ocultar elementos de login
-  const loginTitle = loginScreen.querySelector("h2");
-  if (loginTitle) loginTitle.classList.add("hidden");
-  loginForm.classList.add("hidden");
-  loginError.classList.add("hidden");
-  if (loginTestContainer) loginTestContainer.classList.add("hidden");
-  
-  welcomeSequence.classList.remove("hidden");
-
-  // Inicia a digitação de mensagens
-  await typeMessage("Acessando credenciais de demonstração...", welcomeTextContainer, 1200);
-  await typeMessage(`Seja bem-vindo, ${testChar.charName}...`, welcomeTextContainer, 1500);
-  await typeMessage("Sempre lembre do nosso lema:", welcomeTextContainer, 1200);
-  await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
-
-  // Efetua login
-  loginUser(testChar.role, testChar.charName, testChar.charId, testChar.charImage);
-  showToast("Modo de demonstração ativado!");
-
-  // Restaura elementos da tela para futuras sessões
-  if (loginTitle) loginTitle.classList.remove("hidden");
-  loginForm.classList.remove("hidden");
-  if (loginTestContainer) loginTestContainer.classList.remove("hidden");
-  welcomeSequence.classList.add("hidden");
-  
-  btnTest.disabled = false;
-  btnTest.innerHTML = origContent;
-}
-
-// Handler do Login de Teste Demonstrativo de ADM (Chefão)
-async function handleLoginTestAdmClick(e) {
-  e.preventDefault();
-  
-  const welcomeSequence = document.getElementById("login-welcome-sequence");
-  const welcomeTextContainer = document.getElementById("welcome-text-container");
-  const loginTestContainer = document.getElementById("login-test-container");
-  const btnTestAdm = document.getElementById("btn-login-test-adm");
-
-  btnTestAdm.disabled = true;
-  const origContent = btnTestAdm.innerHTML;
-  btnTestAdm.innerHTML = `<i class="fa-solid fa-spinner animate-spin mr-1"></i> Acessando...`;
-
-  // Informações do personagem de demonstração ADM
-  const testChar = {
-    authenticated: true,
-    role: "admin", // Perfil como Chefão da organização (Acesso ADM total)
-    password: "demonstrativo_teste_adm",
-    charId: "1",
-    charName: "Don Vito (Teste)",
-    charImage: "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png"
-  };
-
-  // Salva no sessionStorage para manter autenticado na simulação
-  sessionStorage.setItem("mafia_session", JSON.stringify(testChar));
-
-  // Ocultar elementos de login
-  const loginTitle = loginScreen.querySelector("h2");
-  if (loginTitle) loginTitle.classList.add("hidden");
-  loginForm.classList.add("hidden");
-  loginError.classList.add("hidden");
-  if (loginTestContainer) loginTestContainer.classList.add("hidden");
-  
-  welcomeSequence.classList.remove("hidden");
-
-  // Inicia a digitação de mensagens
-  await typeMessage("Acessando credenciais de administração...", welcomeTextContainer, 1200);
-  await typeMessage(`Seja bem-vindo, Don Vito...`, welcomeTextContainer, 1500);
-  await typeMessage("Sempre lembre do nosso lema:", welcomeTextContainer, 1200);
-  await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
-
-  // Efetua login
-  loginUser(testChar.role, testChar.charName, testChar.charId, testChar.charImage);
-  showToast("Modo de administração ativado!");
-
-  // Restaura elementos da tela para futuras sessões
-  if (loginTitle) loginTitle.classList.remove("hidden");
-  loginForm.classList.remove("hidden");
-  if (loginTestContainer) loginTestContainer.classList.remove("hidden");
-  welcomeSequence.classList.add("hidden");
-  
-  btnTestAdm.disabled = false;
-  btnTestAdm.innerHTML = origContent;
-}
 
 function loginUser(role, charName, charId, charImage) {
   state.authenticated = true;
@@ -753,39 +634,89 @@ async function handleWeeklyGoalSubmit(e) {
 
 async function openPriceModal() {
   const list = await db_getFarmInfo();
-  priceTableBody.innerHTML = "";
+  const modalContentContainer = document.getElementById("price-table-content");
+  
+  if (!modalContentContainer) return;
+  modalContentContainer.innerHTML = "";
 
   if (list.length === 0) {
-    priceTableBody.innerHTML = `
-      <tr>
-        <td colspan="3" class="py-6 text-center text-gray-500 italic text-xs">Nenhum item cadastrado na tabela de preços.</td>
-      </tr>
+    modalContentContainer.innerHTML = `
+      <div class="py-12 text-center text-gray-500 italic text-xs">
+        <i class="fa-solid fa-folder-open text-2xl mb-2 text-gray-600 block"></i>
+        Nenhum item cadastrado na tabela de preços.
+      </div>
     `;
-  } else {
-    list.forEach(item => {
-      let catColor = "border-gray-800 text-gray-400 bg-mafia-black";
-      if (item.difficulty === "Pistola") catColor = "border-green-800/40 text-green-400 bg-green-950/20";
-      else if (item.difficulty === "Fuzil") catColor = "border-red-900/40 text-red-400 bg-red-950/20";
-      else if (item.difficulty === "Submetralhadora") catColor = "border-orange-900/40 text-orange-400 bg-orange-950/20";
-      else if (item.difficulty === "Munição") catColor = "border-cyan-900/40 text-cyan-400 bg-cyan-950/20";
-      else if (item.difficulty === "Equipamento") catColor = "border-slate-700/60 text-slate-300 bg-slate-800/20";
-
-      const row = `
-        <tr class="text-xs text-gray-300">
-          <td class="py-2.5 pr-2 font-bold text-gray-100">
-            <div>${item.title}</div>
-            <div class="text-[9px] text-gray-500 font-normal italic leading-tight mt-0.5">${item.desc}</div>
-          </td>
-          <td class="py-2.5">
-            <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${catColor}">${item.difficulty}</span>
-          </td>
-          <td class="py-2.5 text-right font-mono font-bold text-mafia-greenNeon pr-2">${item.price}</td>
-        </tr>
-      `;
-      priceTableBody.insertAdjacentHTML("beforeend", row);
-    });
+    priceTableModal.classList.remove("hidden");
+    return;
   }
 
+  // Agrupando por categoria (difficulty)
+  const categories = {
+    "Fuzil": { label: "Fuzis", icon: "fa-solid fa-crosshair text-red-400" },
+    "Submetralhadora": { label: "Submetralhadoras", icon: "fa-solid fa-gun text-orange-400" },
+    "Pistola": { label: "Pistolas", icon: "fa-solid fa-gun text-green-400" },
+    "Munição": { label: "Munições", icon: "fa-solid fa-cubes text-cyan-400" },
+    "Equipamento": { label: "Equipamentos & Coletes", icon: "fa-solid fa-shield-heart text-slate-400" }
+  };
+
+  const grouped = {};
+  list.forEach(item => {
+    const cat = item.difficulty || "Equipamento";
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(item);
+  });
+
+  const catKeys = ["Fuzil", "Submetralhadora", "Pistola", "Munição", "Equipamento"];
+  
+  Object.keys(grouped).forEach(k => {
+    if (!catKeys.includes(k)) catKeys.push(k);
+  });
+
+  let htmlContent = `<div class="space-y-6">`;
+
+  catKeys.forEach(cat => {
+    const items = grouped[cat];
+    if (!items || items.length === 0) return;
+
+    const catInfo = categories[cat] || { label: cat, icon: "fa-solid fa-boxes-stacked text-gray-400" };
+    let catIcon = `<i class="${catInfo.icon}"></i>`;
+    
+    if (cat === "Pistola") {
+      catIcon = `<i class="fa-solid fa-gun text-green-400 -rotate-45 inline-block"></i>`;
+    }
+
+    htmlContent += `
+      <div class="animate-fade-in">
+        <h4 class="text-[11px] md:text-xs font-bold uppercase tracking-wider text-white mb-2.5 border-b border-gray-800 pb-1 flex items-center gap-2">
+          ${catIcon}
+          <span>${catInfo.label}</span>
+          <span class="text-[9px] text-gray-500 font-mono font-normal">(${items.length})</span>
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+    `;
+
+    items.forEach(item => {
+      htmlContent += `
+          <div class="flex justify-between items-center p-3 rounded bg-mafia-dark/30 border border-gray-800/40 hover:border-mafia-green/20 transition duration-150">
+            <div class="min-w-0 pr-2">
+              <div class="text-[11px] md:text-xs font-bold text-gray-200 truncate" title="${item.title}">${item.title}</div>
+              <div class="text-[9px] text-gray-500 font-normal italic mt-0.5 line-clamp-2 leading-tight" title="${item.desc}">${item.desc}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] md:text-xs font-mono font-bold text-mafia-greenNeon">${item.price}</div>
+            </div>
+          </div>
+      `;
+    });
+
+    htmlContent += `
+        </div>
+      </div>
+    `;
+  });
+
+  htmlContent += `</div>`;
+  modalContentContainer.innerHTML = htmlContent;
   priceTableModal.classList.remove("hidden");
 }
 
