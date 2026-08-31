@@ -475,13 +475,12 @@ export async function db_getMetas() {
       await initFirebase();
       if (firestore) {
         const metasRef = firebaseCollection(firestore, "metas");
-        const q = firebaseQuery(metasRef, firebaseOrderBy("timestamp", "desc"));
-        const querySnapshot = await firebaseGetDocs(q);
+        const querySnapshot = await firebaseGetDocs(metasRef);
         const metasList = [];
         querySnapshot.forEach((doc) => {
           metasList.push({ id: doc.id, ...doc.data() });
         });
-        return metasList;
+        return metasList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       }
     } catch (error) {
       console.error("Erro ao buscar metas no Firebase:", error);
@@ -489,7 +488,7 @@ export async function db_getMetas() {
   }
 
   const metas = JSON.parse(localStorage.getItem("mafia_metas") || "[]");
-  return metas.sort((a, b) => b.timestamp - a.timestamp);
+  return metas.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 }
 
 export async function db_deleteMeta(id) {
@@ -655,11 +654,10 @@ export async function db_getProducts() {
       await initFirebase();
       if (firestore) {
         const ref = firebaseCollection(firestore, "products");
-        const q = firebaseQuery(ref, firebaseOrderBy("timestamp", "asc"));
-        const snap = await firebaseGetDocs(q);
+        const snap = await firebaseGetDocs(ref);
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-        return list;
+        return list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       }
     } catch (error) {
       console.error("Erro ao obter produtos:", error);
@@ -667,7 +665,7 @@ export async function db_getProducts() {
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_products") || "[]");
-  return list.sort((a, b) => a.timestamp - b.timestamp);
+  return list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 }
 
 export async function db_addProduct(name) {
@@ -722,11 +720,10 @@ export async function db_getMaterials() {
       await initFirebase();
       if (firestore) {
         const ref = firebaseCollection(firestore, "materials");
-        const q = firebaseQuery(ref, firebaseOrderBy("timestamp", "asc"));
-        const snap = await firebaseGetDocs(q);
+        const snap = await firebaseGetDocs(ref);
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-        return list;
+        return list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       }
     } catch (error) {
       console.error("Erro ao obter materiais:", error);
@@ -734,7 +731,7 @@ export async function db_getMaterials() {
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_materials") || "[]");
-  return list.sort((a, b) => a.timestamp - b.timestamp);
+  return list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 }
 
 export async function db_addMaterial(name) {
@@ -789,11 +786,10 @@ export async function db_getOrders() {
       await initFirebase();
       if (firestore) {
         const ref = firebaseCollection(firestore, "orders");
-        const q = firebaseQuery(ref, firebaseOrderBy("timestamp", "desc"));
-        const snap = await firebaseGetDocs(q);
+        const snap = await firebaseGetDocs(ref);
         const list = [];
         snap.forEach(doc => list.push({ id: doc.id, ...doc.data() }));
-        return list;
+        return list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
       }
     } catch (error) {
       console.error("Erro ao obter pedidos:", error);
@@ -801,7 +797,7 @@ export async function db_getOrders() {
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_orders") || "[]");
-  return list.sort((a, b) => b.timestamp - a.timestamp);
+  return list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 }
 
 export async function db_addOrder(faction, product, quantity, status, date) {
