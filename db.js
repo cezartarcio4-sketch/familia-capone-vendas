@@ -11,37 +11,12 @@ let firebaseDoc, firebaseGetDoc, firebaseSetDoc, firebaseUpdateDoc, firebaseAddD
 // Inicializa a tabela local sempre como plano de contingência (fallback)
 setupDefaultLocalData();
 
-// Função auxiliar para impor um tempo limite (timeout) em Promises
-function promiseWithTimeout(promise, ms, timeoutErrorMsg = "Tempo limite atingido") {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      reject(new Error(timeoutErrorMsg));
-    }, ms);
-    
-    promise
-      .then(res => {
-        clearTimeout(timer);
-        resolve(res);
-      })
-      .catch(err => {
-        clearTimeout(timer);
-        reject(err);
-      });
-  });
-}
-
 // Função de inicialização sob demanda (Lazy Loading) para evitar travamento do site ao carregar
 async function initFirebase() {
   if (isFirebaseConfigured && !isFirebaseInitialized) {
     try {
-      // Carrega os módulos CDN com tempo limite de 6 segundos
-      const loadImports = (async () => {
-        const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
-        const firestoreModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
-        return { initializeApp, firestoreModule };
-      })();
-      
-      const { initializeApp, firestoreModule } = await promiseWithTimeout(loadImports, 6000, "Erro ao obter scripts Firebase (Conexão lenta/CDN bloqueada)");
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js");
+      const firestoreModule = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
       
       app = initializeApp(firebaseConfig);
       firestore = firestoreModule.getFirestore(app);
@@ -236,12 +211,11 @@ export async function db_checkPassword(enteredPassword) {
 
   if (isFirebaseConfigured) {
     try {
-      // Tenta inicializar e buscar no Firebase com tempo limite para evitar congelamento
-      await promiseWithTimeout(initFirebase(), 6000, "Conexão com o Firebase expirou.");
+      await initFirebase();
       if (firestore) {
         const passwordsRef = firebaseCollection(firestore, "passwords");
         const q = firebaseQuery(passwordsRef, firebaseWhere("password", "==", checkPassword));
-        const querySnapshot = await promiseWithTimeout(firebaseGetDocs(q), 5000, "Tempo de resposta do banco de dados esgotado.");
+        const querySnapshot = await firebaseGetDocs(q);
         
         if (!querySnapshot.empty) {
           const docData = querySnapshot.docs[0].data();
@@ -255,8 +229,8 @@ export async function db_checkPassword(enteredPassword) {
         }
       }
     } catch (error) {
-      console.warn("Erro ao validar credenciais no Firebase. Utilizando fallback local:", error);
-      // Não lança o erro, permitindo que a verificação caia para o LocalStorage
+      console.error("Erro ao autenticar no Firebase:", error);
+      throw new Error(`Erro na conexão com o Firebase: ${error.message}`);
     }
   }
 
@@ -786,7 +760,7 @@ export async function db_addOrder(faction, product, quantity, status, date) {
     faction: faction.trim(),
     product: product.trim(),
     quantity: parseInt(quantity) || 0,
-    status: status === "entregue" ? "entregue" : (status === "pago" || status === "sim" ? "pago" : "pendente"),
+    status: status === "sim" || status === "pago" ? "pago" : "pendente",
     date: date || new Date().toISOString().split("T")[0],
     timestamp: Date.now()
   };
@@ -805,7 +779,6 @@ export async function db_addOrder(faction, product, quantity, status, date) {
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_orders") || "[]");
-  const idx = list.findIndex(item => item.id === id); // backup fallback protection
   data.id = "o_" + Date.now();
   list.push(data);
   localStorage.setItem("mafia_orders", JSON.stringify(list));
@@ -813,7 +786,7 @@ export async function db_addOrder(faction, product, quantity, status, date) {
 }
 
 export async function db_updateOrderStatus(id, newStatus) {
-  const status = newStatus === "entregue" ? "entregue" : (newStatus === "pago" ? "pago" : "pendente");
+  const status = newStatus === "pago" ? "pago" : "pendente";
 
   if (isFirebaseConfigured) {
     try {

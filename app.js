@@ -82,7 +82,7 @@ const adminNewCharId = document.getElementById("admin-new-char-id");
 const adminNewCharName = document.getElementById("admin-new-char-name");
 const adminNewCharImage = document.getElementById("admin-new-char-image");
 const adminPassRole = document.getElementById("admin-pass-role");
-const adminUsersList = document.getElementById("admin-users-list");
+const adminPasswordsTableBody = document.getElementById("admin-passwords-table-body");
 
 // Admin - Registrar Pedido
 const adminOrderForm = document.getElementById("admin-order-form");
@@ -222,19 +222,14 @@ function showConfirm(title, message) {
 
 document.addEventListener("DOMContentLoaded", () => {
   const today = new Date().toISOString().split("T")[0];
-  if (metaDateInput) metaDateInput.value = today;
-  if (adminOrderDate) adminOrderDate.value = today;
+  metaDateInput.value = today;
+  adminOrderDate.value = today;
 
   const savedAuth = sessionStorage.getItem("mafia_session");
   if (savedAuth) {
-    try {
-      const session = JSON.parse(savedAuth);
-      state.currentPassword = session.password || "";
-      loginUser(session.role, session.charName, session.charId, session.charImage);
-    } catch (e) {
-      console.error("Erro ao analisar sessão salva:", e);
-      showLogin();
-    }
+    const session = JSON.parse(savedAuth);
+    state.currentPassword = session.password || "";
+    loginUser(session.role, session.charName, session.charId, session.charImage);
   } else {
     showLogin();
   }
@@ -246,62 +241,35 @@ document.addEventListener("DOMContentLoaded", () => {
 // CONFIGURAÇÃO DOS EVENTOS (EVENT LISTENERS)
 // ==========================================
 function setupEventListeners() {
-  if (loginForm) loginForm.addEventListener("submit", handleLoginSubmit);
-  if (togglePasswordVisibility) togglePasswordVisibility.addEventListener("click", togglePasswordTextVisibility);
-  if (btnLogout) btnLogout.addEventListener("click", handleLogout);
+  loginForm.addEventListener("submit", handleLoginSubmit);
+  togglePasswordVisibility.addEventListener("click", togglePasswordTextVisibility);
+  btnLogout.addEventListener("click", handleLogout);
 
-  if (btnOpenMetaModal) btnOpenMetaModal.addEventListener("click", openMetaModal);
-  if (btnCloseMetaModal) btnCloseMetaModal.addEventListener("click", closeMetaModal);
-  if (btnCancelMeta) btnCancelMeta.addEventListener("click", closeMetaModal);
-  if (metaProductSelect) metaProductSelect.addEventListener("change", handleProductSelectChange);
-  if (metaForm) metaForm.addEventListener("submit", handleMetaSubmit);
 
-  if (btnToggleAdminPanel) btnToggleAdminPanel.addEventListener("click", toggleAdminPanel);
+  btnOpenMetaModal.addEventListener("click", openMetaModal);
+  btnCloseMetaModal.addEventListener("click", closeMetaModal);
+  btnCancelMeta.addEventListener("click", closeMetaModal);
+  metaProductSelect.addEventListener("change", handleProductSelectChange);
+  metaForm.addEventListener("submit", handleMetaSubmit);
+
+  btnToggleAdminPanel.addEventListener("click", toggleAdminPanel);
 
   // Escuta do Popup de Tabela de Preços (Membro)
-  if (btnOpenPriceModal) btnOpenPriceModal.addEventListener("click", openPriceModal);
-  if (btnClosePriceModal) btnClosePriceModal.addEventListener("click", closePriceModal);
-  if (btnClosePriceModalBottom) btnClosePriceModalBottom.addEventListener("click", closePriceModal);
+  btnOpenPriceModal.addEventListener("click", openPriceModal);
+  btnClosePriceModal.addEventListener("click", closePriceModal);
+  btnClosePriceModalBottom.addEventListener("click", closePriceModal);
 
-  if (adminPasswordForm) adminPasswordForm.addEventListener("submit", handleAddPasswordSubmit);
-  if (adminWeeklyGoalForm) adminWeeklyGoalForm.addEventListener("submit", handleWeeklyGoalSubmit);
-  if (adminOrderForm) adminOrderForm.addEventListener("submit", handleOrderSubmit);
+  adminPasswordForm.addEventListener("submit", handleAddPasswordSubmit);
+  adminWeeklyGoalForm.addEventListener("submit", handleWeeklyGoalSubmit);
+  adminOrderForm.addEventListener("submit", handleOrderSubmit);
 
-  if (adminProductAddForm) adminProductAddForm.addEventListener("submit", handleProductAddSubmit);
-  if (adminMaterialAddForm) adminMaterialAddForm.addEventListener("submit", handleMaterialAddSubmit);
+  adminProductAddForm.addEventListener("submit", handleProductAddSubmit);
+  adminMaterialAddForm.addEventListener("submit", handleMaterialAddSubmit);
 
-  if (adminFarmForm) adminFarmForm.addEventListener("submit", handleFarmSubmit);
-  if (adminFarmCancel) adminFarmCancel.addEventListener("click", resetFarmForm);
+  adminFarmForm.addEventListener("submit", handleFarmSubmit);
+  adminFarmCancel.addEventListener("click", resetFarmForm);
 
-  if (btnDangerClearMetas) btnDangerClearMetas.addEventListener("click", handleClearAllMetas);
-
-  // Lógica global para colapsar cards administrativos (Função do Olho)
-  document.querySelectorAll(".toggle-card-header").forEach(header => {
-    header.addEventListener("click", () => {
-      const targetId = header.getAttribute("data-target");
-      const targetContent = document.getElementById(targetId);
-      const eyeIcon = header.querySelector(".toggle-eye-icon");
-      
-      if (targetContent) {
-        const isHidden = targetContent.classList.contains("hidden");
-        if (isHidden) {
-          targetContent.classList.remove("hidden");
-          targetContent.classList.add("animate-fade-in");
-          if (eyeIcon) {
-            eyeIcon.classList.remove("fa-eye-slash");
-            eyeIcon.classList.add("fa-eye", "text-mafia-greenNeon");
-          }
-        } else {
-          targetContent.classList.add("hidden");
-          targetContent.classList.remove("animate-fade-in");
-          if (eyeIcon) {
-            eyeIcon.classList.remove("fa-eye", "text-mafia-greenNeon");
-            eyeIcon.classList.add("fa-eye-slash");
-          }
-        }
-      }
-    });
-  });
+  btnDangerClearMetas.addEventListener("click", handleClearAllMetas);
 }
 
 // ==========================================
@@ -376,7 +344,6 @@ async function handleLoginSubmit(e) {
 
   loginError.innerHTML = "";
   writeLoginLog("Iniciando protocolo de segurança...");
-  await new Promise(resolve => setTimeout(resolve, 400));
 
   const btn = loginForm.querySelector("button[type='submit']");
   const origContent = btn.innerHTML;
@@ -385,15 +352,10 @@ async function handleLoginSubmit(e) {
 
   try {
     writeLoginLog("Conectando ao banco de dados...");
-    await new Promise(resolve => setTimeout(resolve, 400));
-    
-    writeLoginLog("Buscando credenciais de acesso...");
     const result = await db_checkPassword(password);
     
     if (result.authenticated) {
       writeLoginLog("Acesso autorizado! Carregando perfil...", "success");
-      await new Promise(resolve => setTimeout(resolve, 700));
-      
       state.currentPassword = password;
       
       sessionStorage.setItem("mafia_session", JSON.stringify({
@@ -407,10 +369,12 @@ async function handleLoginSubmit(e) {
       
       // Ocultar elementos de login e iniciar sequência de boas-vindas interativa
       const loginTitle = loginScreen.querySelector("h2");
+      const loginTestContainer = document.getElementById("login-test-container");
 
       if (loginTitle) loginTitle.classList.add("hidden");
       loginForm.classList.add("hidden");
       loginError.classList.add("hidden");
+      if (loginTestContainer) loginTestContainer.classList.add("hidden");
       
       const welcomeSequence = document.getElementById("login-welcome-sequence");
       const welcomeTextContainer = document.getElementById("welcome-text-container");
@@ -428,6 +392,7 @@ async function handleLoginSubmit(e) {
       // Reseta a tela de login para estados futuros
       if (loginTitle) loginTitle.classList.remove("hidden");
       loginForm.classList.remove("hidden");
+      if (loginTestContainer) loginTestContainer.classList.remove("hidden");
       welcomeSequence.classList.add("hidden");
     } else {
       writeLoginLog("Credencial inválida. Esta senha não possui cadastro!", "error");
@@ -445,7 +410,6 @@ async function handleLoginSubmit(e) {
     btn.innerHTML = origContent;
   }
 }
-
 
 
 function loginUser(role, charName, charId, charImage) {
@@ -671,89 +635,39 @@ async function handleWeeklyGoalSubmit(e) {
 
 async function openPriceModal() {
   const list = await db_getFarmInfo();
-  const modalContentContainer = document.getElementById("price-table-content");
-  
-  if (!modalContentContainer) return;
-  modalContentContainer.innerHTML = "";
+  priceTableBody.innerHTML = "";
 
   if (list.length === 0) {
-    modalContentContainer.innerHTML = `
-      <div class="py-12 text-center text-gray-500 italic text-xs">
-        <i class="fa-solid fa-folder-open text-2xl mb-2 text-gray-600 block"></i>
-        Nenhum item cadastrado na tabela de preços.
-      </div>
+    priceTableBody.innerHTML = `
+      <tr>
+        <td colspan="3" class="py-6 text-center text-gray-500 italic text-xs">Nenhum item cadastrado na tabela de preços.</td>
+      </tr>
     `;
-    priceTableModal.classList.remove("hidden");
-    return;
+  } else {
+    list.forEach(item => {
+      let catColor = "border-gray-800 text-gray-400 bg-mafia-black";
+      if (item.difficulty === "Pistola") catColor = "border-green-800/40 text-green-400 bg-green-950/20";
+      else if (item.difficulty === "Fuzil") catColor = "border-red-900/40 text-red-400 bg-red-950/20";
+      else if (item.difficulty === "Submetralhadora") catColor = "border-orange-900/40 text-orange-400 bg-orange-950/20";
+      else if (item.difficulty === "Munição") catColor = "border-cyan-900/40 text-cyan-400 bg-cyan-950/20";
+      else if (item.difficulty === "Equipamento") catColor = "border-slate-700/60 text-slate-300 bg-slate-800/20";
+
+      const row = `
+        <tr class="text-xs text-gray-300">
+          <td class="py-2.5 pr-2 font-bold text-gray-100">
+            <div>${item.title}</div>
+            <div class="text-[9px] text-gray-500 font-normal italic leading-tight mt-0.5">${item.desc}</div>
+          </td>
+          <td class="py-2.5">
+            <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${catColor}">${item.difficulty}</span>
+          </td>
+          <td class="py-2.5 text-right font-mono font-bold text-mafia-greenNeon pr-2">${item.price}</td>
+        </tr>
+      `;
+      priceTableBody.insertAdjacentHTML("beforeend", row);
+    });
   }
 
-  // Agrupando por categoria (difficulty)
-  const categories = {
-    "Fuzil": { label: "Fuzis", icon: "fa-solid fa-crosshair text-red-400" },
-    "Submetralhadora": { label: "Submetralhadoras", icon: "fa-solid fa-gun text-orange-400" },
-    "Pistola": { label: "Pistolas", icon: "fa-solid fa-gun text-green-400" },
-    "Munição": { label: "Munições", icon: "fa-solid fa-cubes text-cyan-400" },
-    "Equipamento": { label: "Equipamentos & Coletes", icon: "fa-solid fa-shield-heart text-slate-400" }
-  };
-
-  const grouped = {};
-  list.forEach(item => {
-    const cat = item.difficulty || "Equipamento";
-    if (!grouped[cat]) grouped[cat] = [];
-    grouped[cat].push(item);
-  });
-
-  const catKeys = ["Fuzil", "Submetralhadora", "Pistola", "Munição", "Equipamento"];
-  
-  Object.keys(grouped).forEach(k => {
-    if (!catKeys.includes(k)) catKeys.push(k);
-  });
-
-  let htmlContent = `<div class="space-y-6">`;
-
-  catKeys.forEach(cat => {
-    const items = grouped[cat];
-    if (!items || items.length === 0) return;
-
-    const catInfo = categories[cat] || { label: cat, icon: "fa-solid fa-boxes-stacked text-gray-400" };
-    let catIcon = `<i class="${catInfo.icon}"></i>`;
-    
-    if (cat === "Pistola") {
-      catIcon = `<i class="fa-solid fa-gun text-green-400 -rotate-45 inline-block"></i>`;
-    }
-
-    htmlContent += `
-      <div class="animate-fade-in">
-        <h4 class="text-[11px] md:text-xs font-bold uppercase tracking-wider text-white mb-2.5 border-b border-gray-800 pb-1 flex items-center gap-2">
-          ${catIcon}
-          <span>${catInfo.label}</span>
-          <span class="text-[9px] text-gray-500 font-mono font-normal">(${items.length})</span>
-        </h4>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-    `;
-
-    items.forEach(item => {
-      htmlContent += `
-          <div class="flex justify-between items-center p-3 rounded bg-mafia-dark/30 border border-gray-800/40 hover:border-mafia-green/20 transition duration-150">
-            <div class="min-w-0 pr-2">
-              <div class="text-[11px] md:text-xs font-bold text-gray-200 truncate" title="${item.title}">${item.title}</div>
-              <div class="text-[9px] text-gray-500 font-normal italic mt-0.5 line-clamp-2 leading-tight" title="${item.desc}">${item.desc}</div>
-            </div>
-            <div class="text-right shrink-0">
-              <div class="text-[11px] md:text-xs font-mono font-bold text-mafia-greenNeon">${item.price}</div>
-            </div>
-          </div>
-      `;
-    });
-
-    htmlContent += `
-        </div>
-      </div>
-    `;
-  });
-
-  htmlContent += `</div>`;
-  modalContentContainer.innerHTML = htmlContent;
   priceTableModal.classList.remove("hidden");
 }
 
@@ -1052,6 +966,7 @@ async function handleFarmSubmit(e) {
 
   if (!title || !price || !desc) return;
 
+  try {
     await db_saveFarmInfo(id ? id : null, title, desc, price, diff);
     resetFarmForm();
     loadDashboardData();
@@ -1064,21 +979,14 @@ async function handleFarmSubmit(e) {
 
 async function renderOrders() {
   const orders = await db_getOrders();
-  const tableBody = document.getElementById("orders-table-body");
-  const mobileList = document.getElementById("orders-mobile-list");
-  
-  tableBody.innerHTML = "";
-  if (mobileList) mobileList.innerHTML = "";
+  ordersTableBody.innerHTML = "";
 
   if (orders.length === 0) {
-    tableBody.innerHTML = `
+    ordersTableBody.innerHTML = `
       <tr>
         <td colspan="6" class="py-6 text-center text-gray-500 italic text-xs">Nenhum pedido registrado no momento.</td>
       </tr>
     `;
-    if (mobileList) {
-      mobileList.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-6">Nenhum pedido registrado no momento.</p>`;
-    }
     return;
   }
 
@@ -1089,48 +997,20 @@ async function renderOrders() {
       if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
     } catch(e){}
 
-    let statusBadge = "";
-    if (o.status === "entregue") {
-      statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950/40 border border-cyan-800 text-cyan-400 flex items-center justify-center gap-1 shadow-sm"><i class="fa-solid fa-box-open text-[9px]"></i> Entregue</span>`;
-    } else if (o.status === "pago") {
-      statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-950/40 border border-green-800 text-mafia-greenNeon flex items-center justify-center gap-1 shadow-sm"><i class="fa-solid fa-circle-check text-[9px]"></i> Pago</span>`;
-    } else {
-      statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/20 text-white flex items-center justify-center gap-1 shadow-sm"><i class="fa-solid fa-clock text-[9px]"></i> Pendente</span>`;
-    }
+    const statusBadge = o.status === "pago"
+      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-950/40 border border-green-800 text-green-400"><i class="fa-solid fa-circle-check"></i> Pago</span>`
+      : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/20 text-white"><i class="fa-solid fa-clock"></i> Pendente</span>`;
 
-    let adminBtnsDesktop = "";
-    let adminBtnsMobile = "";
+    let adminBtns = "";
     if (state.role === "admin") {
-      let payAction = "";
-      let deliverAction = "";
-
-      if (o.status === "pendente") {
-        payAction = `<button class="text-green-500 hover:text-green-400 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'pago')" title="Marcar como Pago"><i class="fa-solid fa-hand-holding-dollar text-xs"></i></button>`;
-        deliverAction = `<button class="text-cyan-500 hover:text-cyan-400 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'entregue')" title="Marcar como Entregue"><i class="fa-solid fa-truck text-xs"></i></button>`;
-      } else if (o.status === "pago") {
-        payAction = `<span class="text-green-800/60 select-none" title="Pago"><i class="fa-solid fa-circle-check text-xs"></i></span>`;
-        deliverAction = `<button class="text-cyan-500 hover:text-cyan-400 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'entregue')" title="Marcar como Entregue"><i class="fa-solid fa-truck text-xs"></i></button>`;
-      } else if (o.status === "entregue") {
-        payAction = `<span class="text-green-800/60 select-none" title="Pago"><i class="fa-solid fa-circle-check text-xs"></i></span>`;
-        deliverAction = `<span class="text-cyan-800/60 select-none" title="Entregue"><i class="fa-solid fa-box-open text-xs"></i></span>`;
-      }
-
-      const deleteBtn = `<button class="text-red-500 hover:text-red-400 font-semibold btn-delete-order" onclick="handleDeleteOrder('${o.id}')" title="Remover Pedido"><i class="fa-regular fa-trash-can text-xs"></i></button>`;
-
-      adminBtnsDesktop = `
-        <div class="flex items-center justify-center gap-2.5">
-          ${payAction}
-          ${deliverAction}
-          ${deleteBtn}
-        </div>
-      `;
-
-      adminBtnsMobile = `
-        <div class="flex items-center justify-end gap-2 mt-2.5 pt-2 border-t border-gray-800/40">
-          <span class="text-[9px] text-gray-500 uppercase tracking-wider font-bold mr-auto">Ações ADM:</span>
-          ${o.status === "pendente" ? `<button class="text-[10px] text-green-400 bg-green-950/20 border border-green-900/40 rounded px-2 py-0.5 flex items-center gap-1 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'pago')"><i class="fa-solid fa-hand-holding-dollar text-[9px]"></i> Pago</button>` : ""}
-          ${o.status !== "entregue" ? `<button class="text-[10px] text-cyan-400 bg-cyan-950/20 border border-cyan-900/40 rounded px-2 py-0.5 flex items-center gap-1 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'entregue')"><i class="fa-solid fa-truck text-[9px]"></i> Entregar</button>` : ""}
-          <button class="text-[10px] text-red-400 bg-red-950/20 border border-red-900/40 rounded px-2 py-0.5 flex items-center gap-1 font-semibold" onclick="handleDeleteOrder('${o.id}')"><i class="fa-regular fa-trash-can text-[9px]"></i> Excluir</button>
+      const payBtn = o.status === "pendente"
+        ? `<button class="text-green-500 hover:text-green-400 font-semibold btn-pay-order" onclick="handlePayOrder('${o.id}')" title="Marcar como Pago"><i class="fa-solid fa-check-double text-xs"></i></button>`
+        : `<span class="text-gray-600 select-none"><i class="fa-solid fa-check text-xs"></i></span>`;
+        
+      adminBtns = `
+        <div class="flex items-center justify-center gap-3">
+          ${payBtn}
+          <button class="text-red-500 hover:text-red-400 font-semibold btn-delete-order" onclick="handleDeleteOrder('${o.id}')" title="Remover Pedido"><i class="fa-regular fa-trash-can text-xs"></i></button>
         </div>
       `;
     }
@@ -1141,52 +1021,24 @@ async function renderOrders() {
         <td class="py-2.5 font-bold text-white">${o.faction}</td>
         <td class="py-2.5 text-gray-200">${o.product}</td>
         <td class="py-2.5 text-center font-mono font-bold">${o.quantity}</td>
-        <td class="py-2.5 text-right pr-3 flex items-center justify-end h-[45px]">${statusBadge}</td>
-        <td class="admin-action-cell hidden py-2.5 text-center">${adminBtnsDesktop}</td>
+        <td class="py-2.5 text-right pr-3 font-mono">${statusBadge}</td>
+        <td class="admin-action-cell hidden py-2.5 text-center">${adminBtns}</td>
       </tr>
     `;
-    tableBody.insertAdjacentHTML("beforeend", row);
-
-    if (mobileList) {
-      const card = `
-        <div class="bg-mafia-dark/40 border border-gray-800/80 rounded-md p-3 space-y-2 transition hover:bg-mafia-dark/70 animate-fade-in">
-          <div class="flex justify-between items-center">
-            <span class="text-xs font-bold text-white">${o.faction}</span>
-            ${statusBadge}
-          </div>
-          <div class="flex justify-between items-center text-[11px] text-gray-400">
-            <div>Produto: <span class="font-bold text-gray-200">${o.product}</span></div>
-            <div>Qtd: <span class="font-bold font-mono text-white">${o.quantity}</span></div>
-          </div>
-          <div class="text-[9px] text-gray-500 font-mono">
-            Registrado em: ${dateFormatted}
-          </div>
-          ${adminBtnsMobile}
-        </div>
-      `;
-      mobileList.insertAdjacentHTML("beforeend", card);
-    }
+    ordersTableBody.insertAdjacentHTML("beforeend", row);
   });
 }
 
-window.handleUpdateOrderStatus = async function(id, newStatus) {
-  let label = "PAGO";
-  if (newStatus === "entregue") label = "ENTREGUE";
-  else if (newStatus === "pendente") label = "PENDENTE";
-
-  if (await showConfirm("Alterar Status", `Deseja marcar este pedido como ${label}?`)) {
+window.handlePayOrder = async function(id) {
+  if (await showConfirm("Confirmar Pagamento", "Deseja realmente marcar este pedido como PAGO? Isso notificará os membros.")) {
     try {
-      await db_updateOrderStatus(id, newStatus);
+      await db_updateOrderStatus(id, "pago");
       loadDashboardData();
-      showToast(`Pedido atualizado para ${label}!`);
+      showToast("Pedido atualizado para PAGO!");
     } catch(e) {
       showToast("Erro ao atualizar status do pedido.", "error");
     }
   }
-};
-
-window.handlePayOrder = async function(id) {
-  window.handleUpdateOrderStatus(id, "pago");
 };
 
 window.handleDeleteOrder = async function(id) {
@@ -1207,12 +1059,12 @@ async function handleOrderSubmit(e) {
   const product = adminOrderProd.value;
   const quantity = parseInt(adminOrderQty.value) || 0;
   const date = adminOrderDate.value;
-  const statusVal = document.querySelector('input[name="admin-order-status"]:checked').value;
+  const paidVal = document.querySelector('input[name="admin-order-paid"]:checked').value;
 
   if (!faction || !product || quantity <= 0 || !date) return;
 
   try {
-    await db_addOrder(faction, product, quantity, statusVal, date);
+    await db_addOrder(faction, product, quantity, paidVal, date);
     adminOrderForm.reset();
     adminOrderDate.value = new Date().toISOString().split("T")[0];
     loadDashboardData();
@@ -1225,50 +1077,52 @@ async function handleOrderSubmit(e) {
 
 async function renderPasswordsList() {
   const passwordsList = await db_getPasswords();
-  if (!adminUsersList) return;
-
-  adminUsersList.innerHTML = "";
+  adminPasswordsTableBody.innerHTML = "";
 
   if (passwordsList.length === 0) {
-    adminUsersList.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-4">Nenhum membro cadastrado.</p>`;
+    adminPasswordsTableBody.innerHTML = `
+      <tr>
+        <td colspan="4" class="py-4 text-center text-gray-500 italic text-[10px]">Nenhuma senha registrada.</td>
+      </tr>
+    `;
     return;
   }
 
   passwordsList.forEach(p => {
-    const roleLabel = p.role === "admin" ? "Chefão" : "Membro";
-    const roleColor = p.role === "admin"
-      ? "text-mafia-greenNeon border-mafia-greenLight/30 bg-mafia-green/10"
-      : "text-gray-300 border-gray-800 bg-white/5";
+    const roleBadge = p.role === "admin"
+      ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-green-950 border border-green-800 text-green-400">Chefão</span>`
+      : `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-white/5 border border-white/20 text-white">Membro</span>`;
 
     const isCurrent = (p.password === state.currentPassword);
-    const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Revogar Acesso";
+    const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Excluir Senha";
     const btnClass = isCurrent ? "text-gray-600 cursor-not-allowed" : "text-red-500 hover:text-red-400";
     const deleteAction = isCurrent 
       ? `alert('Você não pode excluir a senha que está usando para este login atual!')`
       : `handleDeletePassword('${p.id}')`;
 
-    const card = `
-      <div class="flex items-center justify-between p-2.5 rounded bg-mafia-dark/40 border border-gray-800/60 mb-2 hover:border-mafia-green/20 transition duration-150 animate-fade-in">
-        <div class="flex items-center space-x-2.5 min-w-0">
-          <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-9 h-9 rounded-full object-cover border border-mafia-green/20 shrink-0">
-          <div class="min-w-0">
-            <div class="font-bold text-gray-200 text-xs md:text-sm truncate" title="${p.charName || 'Desconhecido'}">${p.charName || 'Desconhecido'}</div>
-            <div class="flex items-center gap-1.5 text-[9px] text-gray-500 font-mono mt-0.5">
-              <span>ID: #${p.charId || '0'}</span>
-              <span>•</span>
-              <span>Senha: <span class="font-bold text-gray-400 font-sans">${p.password}</span></span>
-            </div>
-          </div>
-        </div>
-        <div class="shrink-0 flex items-center gap-2.5">
-          <span class="px-2 py-0.5 rounded text-[8px] font-bold border ${roleColor}">${roleLabel}</span>
-          <button class="${btnClass} font-semibold transition" onclick="${deleteAction}" title="${deleteTitle}">
-            <i class="fa-regular fa-trash-can text-[11px]"></i>
-          </button>
+    const charPreview = `
+      <div class="flex items-center space-x-1.5 text-left">
+        <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-6 h-6 rounded-full object-cover border border-mafia-green/20">
+        <div class="min-w-0">
+          <div class="font-bold text-gray-200 text-[10px] md:text-xs truncate max-w-[80px] md:max-w-[120px]">${p.charName || 'Desconhecido'}</div>
+          <div class="text-[8px] text-gray-500 font-mono">ID: #${p.charId || '0'}</div>
         </div>
       </div>
     `;
-    adminUsersList.insertAdjacentHTML("beforeend", card);
+
+    const row = `
+      <tr class="text-xs text-gray-300">
+        <td class="py-2 pl-2 font-mono font-semibold">${p.password}</td>
+        <td class="py-2">${charPreview}</td>
+        <td class="py-2">${roleBadge}</td>
+        <td class="py-2 text-center">
+          <button class="${btnClass} font-semibold" onclick="${deleteAction}" title="${deleteTitle}">
+            <i class="fa-regular fa-trash-can text-[10px]"></i>
+          </button>
+        </td>
+      </tr>
+    `;
+    adminPasswordsTableBody.insertAdjacentHTML("beforeend", row);
   });
 }
 
