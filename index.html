@@ -283,15 +283,19 @@
                   </div>
                 </div>
                 <div>
-                  <span class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">Pago Atualmente?</span>
-                  <div class="flex gap-3">
-                    <label class="flex-1 flex items-center justify-center gap-1.5 border border-gray-800 rounded px-3 py-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio">
-                      <input type="radio" name="admin-order-paid" value="sim" class="accent-mafia-green">
-                      <span class="text-xs md:text-sm font-semibold text-gray-200">Sim (Pago)</span>
+                  <span class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1.5">Status do Pedido</span>
+                  <div class="flex gap-2">
+                    <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
+                      <input type="radio" name="admin-order-status" value="pendente" checked class="accent-mafia-green">
+                      <span class="font-semibold text-gray-200">Pendente</span>
                     </label>
-                    <label class="flex-1 flex items-center justify-center gap-1.5 border border-gray-800 rounded px-3 py-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio">
-                      <input type="radio" name="admin-order-paid" value="nao" checked class="accent-mafia-green">
-                      <span class="text-xs md:text-sm font-semibold text-gray-200">Não (Pendente)</span>
+                    <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
+                      <input type="radio" name="admin-order-status" value="pago" class="accent-mafia-green">
+                      <span class="font-semibold text-gray-200">Pago</span>
+                    </label>
+                    <label class="flex-1 flex items-center justify-center gap-1 border border-gray-800 rounded p-2 cursor-pointer hover:bg-mafia-green/10 mafia-radio text-[10px] md:text-xs">
+                      <input type="radio" name="admin-order-status" value="entregue" class="accent-mafia-green">
+                      <span class="font-semibold text-gray-200">Entregue</span>
                     </label>
                   </div>
                 </div>
@@ -498,22 +502,28 @@
               <span class="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Operações</span>
             </div>
 
-            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+            <!-- Tabela para Desktop -->
+            <div class="hidden md:block overflow-x-auto max-h-80 overflow-y-auto">
               <table class="w-full text-left text-xs md:text-sm">
                 <thead>
-                  <tr class="border-b border-gray-800 text-gray-400 text-[10px] uppercase text-[9px] md:text-[10px]">
+                  <tr class="border-b border-gray-800 text-gray-400 text-[10px] uppercase">
                     <th class="pb-2 pl-3">Data</th>
                     <th class="pb-2">Facção / Família</th>
                     <th class="pb-2">Produto</th>
                     <th class="pb-2 text-center">Qtd</th>
                     <th class="pb-2 text-right pr-3">Status</th>
-                    <th class="admin-action-header hidden pb-2 text-center w-20">Ações</th>
+                    <th class="admin-action-header hidden pb-2 text-center w-24">Ações</th>
                   </tr>
                 </thead>
                 <tbody id="orders-table-body" class="divide-y divide-gray-800/30">
                   <!-- Inserido dinamicamente via JS -->
                 </tbody>
               </table>
+            </div>
+
+            <!-- Cards para Mobile (Melhor visualização no celular) -->
+            <div class="block md:hidden space-y-3 max-h-[350px] overflow-y-auto pr-1 text-left" id="orders-mobile-list">
+              <!-- Inserido dinamicamente via JS -->
             </div>
           </div>
 

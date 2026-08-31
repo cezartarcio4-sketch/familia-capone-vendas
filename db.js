@@ -760,7 +760,7 @@ export async function db_addOrder(faction, product, quantity, status, date) {
     faction: faction.trim(),
     product: product.trim(),
     quantity: parseInt(quantity) || 0,
-    status: status === "sim" || status === "pago" ? "pago" : "pendente",
+    status: status === "entregue" ? "entregue" : (status === "pago" || status === "sim" ? "pago" : "pendente"),
     date: date || new Date().toISOString().split("T")[0],
     timestamp: Date.now()
   };
@@ -779,6 +779,7 @@ export async function db_addOrder(faction, product, quantity, status, date) {
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_orders") || "[]");
+  const idx = list.findIndex(item => item.id === id); // backup fallback protection
   data.id = "o_" + Date.now();
   list.push(data);
   localStorage.setItem("mafia_orders", JSON.stringify(list));
@@ -786,7 +787,7 @@ export async function db_addOrder(faction, product, quantity, status, date) {
 }
 
 export async function db_updateOrderStatus(id, newStatus) {
-  const status = newStatus === "pago" ? "pago" : "pendente";
+  const status = newStatus === "entregue" ? "entregue" : (newStatus === "pago" ? "pago" : "pendente");
 
   if (isFirebaseConfigured) {
     try {

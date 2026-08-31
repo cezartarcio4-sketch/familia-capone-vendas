@@ -1084,7 +1084,6 @@ async function handleFarmSubmit(e) {
 
   if (!title || !price || !desc) return;
 
-  try {
     await db_saveFarmInfo(id ? id : null, title, desc, price, diff);
     resetFarmForm();
     loadDashboardData();
@@ -1097,14 +1096,21 @@ async function handleFarmSubmit(e) {
 
 async function renderOrders() {
   const orders = await db_getOrders();
-  ordersTableBody.innerHTML = "";
+  const tableBody = document.getElementById("orders-table-body");
+  const mobileList = document.getElementById("orders-mobile-list");
+  
+  tableBody.innerHTML = "";
+  if (mobileList) mobileList.innerHTML = "";
 
   if (orders.length === 0) {
-    ordersTableBody.innerHTML = `
+    tableBody.innerHTML = `
       <tr>
         <td colspan="6" class="py-6 text-center text-gray-500 italic text-xs">Nenhum pedido registrado no momento.</td>
       </tr>
     `;
+    if (mobileList) {
+      mobileList.innerHTML = `<p class="text-xs text-gray-500 italic text-center py-6">Nenhum pedido registrado no momento.</p>`;
+    }
     return;
   }
 
@@ -1115,20 +1121,48 @@ async function renderOrders() {
       if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
     } catch(e){}
 
-    const statusBadge = o.status === "pago"
-      ? `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-950/40 border border-green-800 text-green-400"><i class="fa-solid fa-circle-check"></i> Pago</span>`
-      : `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/20 text-white"><i class="fa-solid fa-clock"></i> Pendente</span>`;
+    let statusBadge = "";
+    if (o.status === "entregue") {
+      statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-950/40 border border-cyan-800 text-cyan-400 flex items-center justify-center gap-1 shadow-sm"><i class="fa-solid fa-box-open text-[9px]"></i> Entregue</span>`;
+    } else if (o.status === "pago") {
+      statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-green-950/40 border border-green-800 text-mafia-greenNeon flex items-center justify-center gap-1 shadow-sm"><i class="fa-solid fa-circle-check text-[9px]"></i> Pago</span>`;
+    } else {
+      statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-white/5 border border-white/20 text-white flex items-center justify-center gap-1 shadow-sm"><i class="fa-solid fa-clock text-[9px]"></i> Pendente</span>`;
+    }
 
-    let adminBtns = "";
+    let adminBtnsDesktop = "";
+    let adminBtnsMobile = "";
     if (state.role === "admin") {
-      const payBtn = o.status === "pendente"
-        ? `<button class="text-green-500 hover:text-green-400 font-semibold btn-pay-order" onclick="handlePayOrder('${o.id}')" title="Marcar como Pago"><i class="fa-solid fa-check-double text-xs"></i></button>`
-        : `<span class="text-gray-600 select-none"><i class="fa-solid fa-check text-xs"></i></span>`;
-        
-      adminBtns = `
-        <div class="flex items-center justify-center gap-3">
-          ${payBtn}
-          <button class="text-red-500 hover:text-red-400 font-semibold btn-delete-order" onclick="handleDeleteOrder('${o.id}')" title="Remover Pedido"><i class="fa-regular fa-trash-can text-xs"></i></button>
+      let payAction = "";
+      let deliverAction = "";
+
+      if (o.status === "pendente") {
+        payAction = `<button class="text-green-500 hover:text-green-400 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'pago')" title="Marcar como Pago"><i class="fa-solid fa-hand-holding-dollar text-xs"></i></button>`;
+        deliverAction = `<button class="text-cyan-500 hover:text-cyan-400 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'entregue')" title="Marcar como Entregue"><i class="fa-solid fa-truck text-xs"></i></button>`;
+      } else if (o.status === "pago") {
+        payAction = `<span class="text-green-800/60 select-none" title="Pago"><i class="fa-solid fa-circle-check text-xs"></i></span>`;
+        deliverAction = `<button class="text-cyan-500 hover:text-cyan-400 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'entregue')" title="Marcar como Entregue"><i class="fa-solid fa-truck text-xs"></i></button>`;
+      } else if (o.status === "entregue") {
+        payAction = `<span class="text-green-800/60 select-none" title="Pago"><i class="fa-solid fa-circle-check text-xs"></i></span>`;
+        deliverAction = `<span class="text-cyan-800/60 select-none" title="Entregue"><i class="fa-solid fa-box-open text-xs"></i></span>`;
+      }
+
+      const deleteBtn = `<button class="text-red-500 hover:text-red-400 font-semibold btn-delete-order" onclick="handleDeleteOrder('${o.id}')" title="Remover Pedido"><i class="fa-regular fa-trash-can text-xs"></i></button>`;
+
+      adminBtnsDesktop = `
+        <div class="flex items-center justify-center gap-2.5">
+          ${payAction}
+          ${deliverAction}
+          ${deleteBtn}
+        </div>
+      `;
+
+      adminBtnsMobile = `
+        <div class="flex items-center justify-end gap-2 mt-2.5 pt-2 border-t border-gray-800/40">
+          <span class="text-[9px] text-gray-500 uppercase tracking-wider font-bold mr-auto">Ações ADM:</span>
+          ${o.status === "pendente" ? `<button class="text-[10px] text-green-400 bg-green-950/20 border border-green-900/40 rounded px-2 py-0.5 flex items-center gap-1 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'pago')"><i class="fa-solid fa-hand-holding-dollar text-[9px]"></i> Pago</button>` : ""}
+          ${o.status !== "entregue" ? `<button class="text-[10px] text-cyan-400 bg-cyan-950/20 border border-cyan-900/40 rounded px-2 py-0.5 flex items-center gap-1 font-semibold" onclick="handleUpdateOrderStatus('${o.id}', 'entregue')"><i class="fa-solid fa-truck text-[9px]"></i> Entregar</button>` : ""}
+          <button class="text-[10px] text-red-400 bg-red-950/20 border border-red-900/40 rounded px-2 py-0.5 flex items-center gap-1 font-semibold" onclick="handleDeleteOrder('${o.id}')"><i class="fa-regular fa-trash-can text-[9px]"></i> Excluir</button>
         </div>
       `;
     }
@@ -1139,24 +1173,52 @@ async function renderOrders() {
         <td class="py-2.5 font-bold text-white">${o.faction}</td>
         <td class="py-2.5 text-gray-200">${o.product}</td>
         <td class="py-2.5 text-center font-mono font-bold">${o.quantity}</td>
-        <td class="py-2.5 text-right pr-3 font-mono">${statusBadge}</td>
-        <td class="admin-action-cell hidden py-2.5 text-center">${adminBtns}</td>
+        <td class="py-2.5 text-right pr-3 flex items-center justify-end h-[45px]">${statusBadge}</td>
+        <td class="admin-action-cell hidden py-2.5 text-center">${adminBtnsDesktop}</td>
       </tr>
     `;
-    ordersTableBody.insertAdjacentHTML("beforeend", row);
+    tableBody.insertAdjacentHTML("beforeend", row);
+
+    if (mobileList) {
+      const card = `
+        <div class="bg-mafia-dark/40 border border-gray-800/80 rounded-md p-3 space-y-2 transition hover:bg-mafia-dark/70 animate-fade-in">
+          <div class="flex justify-between items-center">
+            <span class="text-xs font-bold text-white">${o.faction}</span>
+            ${statusBadge}
+          </div>
+          <div class="flex justify-between items-center text-[11px] text-gray-400">
+            <div>Produto: <span class="font-bold text-gray-200">${o.product}</span></div>
+            <div>Qtd: <span class="font-bold font-mono text-white">${o.quantity}</span></div>
+          </div>
+          <div class="text-[9px] text-gray-500 font-mono">
+            Registrado em: ${dateFormatted}
+          </div>
+          ${adminBtnsMobile}
+        </div>
+      `;
+      mobileList.insertAdjacentHTML("beforeend", card);
+    }
   });
 }
 
-window.handlePayOrder = async function(id) {
-  if (await showConfirm("Confirmar Pagamento", "Deseja realmente marcar este pedido como PAGO? Isso notificará os membros.")) {
+window.handleUpdateOrderStatus = async function(id, newStatus) {
+  let label = "PAGO";
+  if (newStatus === "entregue") label = "ENTREGUE";
+  else if (newStatus === "pendente") label = "PENDENTE";
+
+  if (await showConfirm("Alterar Status", `Deseja marcar este pedido como ${label}?`)) {
     try {
-      await db_updateOrderStatus(id, "pago");
+      await db_updateOrderStatus(id, newStatus);
       loadDashboardData();
-      showToast("Pedido atualizado para PAGO!");
+      showToast(`Pedido atualizado para ${label}!`);
     } catch(e) {
       showToast("Erro ao atualizar status do pedido.", "error");
     }
   }
+};
+
+window.handlePayOrder = async function(id) {
+  window.handleUpdateOrderStatus(id, "pago");
 };
 
 window.handleDeleteOrder = async function(id) {
@@ -1177,12 +1239,12 @@ async function handleOrderSubmit(e) {
   const product = adminOrderProd.value;
   const quantity = parseInt(adminOrderQty.value) || 0;
   const date = adminOrderDate.value;
-  const paidVal = document.querySelector('input[name="admin-order-paid"]:checked').value;
+  const statusVal = document.querySelector('input[name="admin-order-status"]:checked').value;
 
   if (!faction || !product || quantity <= 0 || !date) return;
 
   try {
-    await db_addOrder(faction, product, quantity, paidVal, date);
+    await db_addOrder(faction, product, quantity, statusVal, date);
     adminOrderForm.reset();
     adminOrderDate.value = new Date().toISOString().split("T")[0];
     loadDashboardData();
