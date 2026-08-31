@@ -222,14 +222,19 @@ function showConfirm(title, message) {
 
 document.addEventListener("DOMContentLoaded", () => {
   const today = new Date().toISOString().split("T")[0];
-  metaDateInput.value = today;
-  adminOrderDate.value = today;
+  if (metaDateInput) metaDateInput.value = today;
+  if (adminOrderDate) adminOrderDate.value = today;
 
   const savedAuth = sessionStorage.getItem("mafia_session");
   if (savedAuth) {
-    const session = JSON.parse(savedAuth);
-    state.currentPassword = session.password || "";
-    loginUser(session.role, session.charName, session.charId, session.charImage);
+    try {
+      const session = JSON.parse(savedAuth);
+      state.currentPassword = session.password || "";
+      loginUser(session.role, session.charName, session.charId, session.charImage);
+    } catch (e) {
+      console.error("Erro ao analisar sessão salva:", e);
+      showLogin();
+    }
   } else {
     showLogin();
   }
@@ -241,36 +246,34 @@ document.addEventListener("DOMContentLoaded", () => {
 // CONFIGURAÇÃO DOS EVENTOS (EVENT LISTENERS)
 // ==========================================
 function setupEventListeners() {
-  loginForm.addEventListener("submit", handleLoginSubmit);
-  togglePasswordVisibility.addEventListener("click", togglePasswordTextVisibility);
-  btnLogout.addEventListener("click", handleLogout);
+  if (loginForm) loginForm.addEventListener("submit", handleLoginSubmit);
+  if (togglePasswordVisibility) togglePasswordVisibility.addEventListener("click", togglePasswordTextVisibility);
+  if (btnLogout) btnLogout.addEventListener("click", handleLogout);
 
+  if (btnOpenMetaModal) btnOpenMetaModal.addEventListener("click", openMetaModal);
+  if (btnCloseMetaModal) btnCloseMetaModal.addEventListener("click", closeMetaModal);
+  if (btnCancelMeta) btnCancelMeta.addEventListener("click", closeMetaModal);
+  if (metaProductSelect) metaProductSelect.addEventListener("change", handleProductSelectChange);
+  if (metaForm) metaForm.addEventListener("submit", handleMetaSubmit);
 
-
-  btnOpenMetaModal.addEventListener("click", openMetaModal);
-  btnCloseMetaModal.addEventListener("click", closeMetaModal);
-  btnCancelMeta.addEventListener("click", closeMetaModal);
-  metaProductSelect.addEventListener("change", handleProductSelectChange);
-  metaForm.addEventListener("submit", handleMetaSubmit);
-
-  btnToggleAdminPanel.addEventListener("click", toggleAdminPanel);
+  if (btnToggleAdminPanel) btnToggleAdminPanel.addEventListener("click", toggleAdminPanel);
 
   // Escuta do Popup de Tabela de Preços (Membro)
-  btnOpenPriceModal.addEventListener("click", openPriceModal);
-  btnClosePriceModal.addEventListener("click", closePriceModal);
-  btnClosePriceModalBottom.addEventListener("click", closePriceModal);
+  if (btnOpenPriceModal) btnOpenPriceModal.addEventListener("click", openPriceModal);
+  if (btnClosePriceModal) btnClosePriceModal.addEventListener("click", closePriceModal);
+  if (btnClosePriceModalBottom) btnClosePriceModalBottom.addEventListener("click", closePriceModal);
 
-  adminPasswordForm.addEventListener("submit", handleAddPasswordSubmit);
-  adminWeeklyGoalForm.addEventListener("submit", handleWeeklyGoalSubmit);
-  adminOrderForm.addEventListener("submit", handleOrderSubmit);
+  if (adminPasswordForm) adminPasswordForm.addEventListener("submit", handleAddPasswordSubmit);
+  if (adminWeeklyGoalForm) adminWeeklyGoalForm.addEventListener("submit", handleWeeklyGoalSubmit);
+  if (adminOrderForm) adminOrderForm.addEventListener("submit", handleOrderSubmit);
 
-  adminProductAddForm.addEventListener("submit", handleProductAddSubmit);
-  adminMaterialAddForm.addEventListener("submit", handleMaterialAddSubmit);
+  if (adminProductAddForm) adminProductAddForm.addEventListener("submit", handleProductAddSubmit);
+  if (adminMaterialAddForm) adminMaterialAddForm.addEventListener("submit", handleMaterialAddSubmit);
 
-  adminFarmForm.addEventListener("submit", handleFarmSubmit);
-  adminFarmCancel.addEventListener("click", resetFarmForm);
+  if (adminFarmForm) adminFarmForm.addEventListener("submit", handleFarmSubmit);
+  if (adminFarmCancel) adminFarmCancel.addEventListener("click", resetFarmForm);
 
-  btnDangerClearMetas.addEventListener("click", handleClearAllMetas);
+  if (btnDangerClearMetas) btnDangerClearMetas.addEventListener("click", handleClearAllMetas);
 
   // Lógica global para colapsar cards administrativos (Função do Olho)
   document.querySelectorAll(".toggle-card-header").forEach(header => {
