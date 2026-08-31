@@ -1121,62 +1121,86 @@ async function handleOrderSubmit(e) {
 }
 
 async function renderPasswordsList() {
-  const passwordsList = await db_getPasswords();
-  adminUsersListTbody.innerHTML = "";
+  try {
+    const passwordsList = await db_getPasswords();
+    console.log("PasswordsList obtido com sucesso:", passwordsList);
 
-  if (passwordsList.length === 0) {
-    adminUsersListTbody.innerHTML = `
-      <tr>
-        <td colspan="4" class="py-4 text-center text-gray-500 italic text-[10px]">Nenhum usuário registrado.</td>
-      </tr>
-    `;
-    return;
-  }
+    if (!adminUsersListTbody) {
+      console.warn("Elemento 'adminUsersListTbody' não encontrado no DOM.");
+      return;
+    }
 
-  passwordsList.forEach(p => {
-    const roleBadge = p.role === "admin"
-      ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-green-950 border border-green-800 text-green-400">Chefão</span>`
-      : `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-white/5 border border-white/20 text-white">Membro</span>`;
+    adminUsersListTbody.innerHTML = "";
 
-    const isCurrent = (p.id && sessionStorage.getItem("mafia_session") && JSON.parse(sessionStorage.getItem("mafia_session")).charId === p.charId);
-    const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Excluir Senha";
-    const btnClass = isCurrent ? "text-gray-600 cursor-not-allowed" : "text-red-500 hover:text-red-400";
-    const deleteAction = isCurrent 
-      ? `alert('Você não pode excluir o usuário que está usando para este login atual!')`
-      : `handleDeletePassword('${p.id}')`;
+    if (!passwordsList || passwordsList.length === 0) {
+      adminUsersListTbody.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-4 text-center text-gray-500 italic text-[10px]">Nenhum usuário registrado.</td>
+        </tr>
+      `;
+      return;
+    }
 
-    const charPreview = `
-      <div class="flex items-center space-x-1.5 text-left">
-        <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-6 h-6 rounded-full object-cover border border-mafia-green/20">
-        <div class="min-w-0">
-          <div class="font-bold text-gray-200 text-[10px] md:text-xs truncate max-w-[80px] md:max-w-[120px]">${p.charName || 'Desconhecido'}</div>
-          <div class="text-[8px] text-gray-500 font-mono">ID: #${p.charId || '0'}</div>
+    passwordsList.forEach(p => {
+      const roleBadge = p.role === "admin"
+        ? `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-green-950 border border-green-800 text-green-400">Chefão</span>`
+        : `<span class="px-1.5 py-0.5 rounded text-[8px] font-bold bg-white/5 border border-white/20 text-white">Membro</span>`;
+
+      // Verificação super segura e tolerante a falhas do usuário logado
+      let isCurrent = false;
+      try {
+        const sessionData = sessionStorage.getItem("mafia_session");
+        if (sessionData) {
+          const session = JSON.parse(sessionData);
+          if (session && session.charId && p.charId) {
+            isCurrent = String(session.charId) === String(p.charId);
+          }
+        }
+      } catch (e) {
+        console.error("Erro ao verificar sessão do usuário atual:", e);
+      }
+
+      const deleteTitle = isCurrent ? "Sua Senha de Login Atual (Bloqueado)" : "Excluir Senha";
+      const btnClass = isCurrent ? "text-gray-600 cursor-not-allowed" : "text-red-500 hover:text-red-400";
+      const deleteAction = isCurrent 
+        ? `alert('Você não pode excluir o usuário que está usando para este login atual!')`
+        : `handleDeletePassword('${p.id || p.password}')`;
+
+      const charPreview = `
+        <div class="flex items-center space-x-1.5 text-left">
+          <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-6 h-6 rounded-full object-cover border border-mafia-green/20">
+          <div class="min-w-0">
+            <div class="font-bold text-gray-200 text-[10px] md:text-xs truncate max-w-[80px] md:max-w-[120px]">${p.charName || 'Desconhecido'}</div>
+            <div class="text-[8px] text-gray-500 font-mono">ID: #${p.charId || '0'}</div>
+          </div>
         </div>
-      </div>
-    `;
+      `;
 
-    // Escapar strings para o onclick
-    const escapedName = p.charName ? p.charName.replace(/'/g, "\\'") : "";
-    const escapedImg = p.charImage ? p.charImage.replace(/'/g, "\\'") : "";
-    const escapedPass = p.password ? p.password.replace(/'/g, "\\'") : "";
+      // Escapar strings com segurança convertendo para String primeiro
+      const escapedName = p.charName ? String(p.charName).replace(/'/g, "\\'") : "";
+      const escapedImg = p.charImage ? String(p.charImage).replace(/'/g, "\\'") : "";
+      const escapedPass = p.password ? String(p.password).replace(/'/g, "\\'") : "";
 
-    const row = `
-      <tr class="text-xs text-gray-300 animate-fade-in">
-        <td class="py-2.5 pl-2">${charPreview}</td>
-        <td class="py-2.5 font-mono font-semibold">${p.password}</td>
-        <td class="py-2.5">${roleBadge}</td>
-        <td class="py-2.5 text-center space-x-2">
-          <button class="text-mafia-greenLight hover:text-white font-semibold" onclick="openEditUserModal('${p.id}', '${escapedPass}', '${p.role}', '${p.charId}', '${escapedName}', '${escapedImg}')" title="Editar Usuário">
-            <i class="fa-regular fa-pen-to-square text-[11px]"></i>
-          </button>
-          <button class="${btnClass} font-semibold" onclick="${deleteAction}" title="${deleteTitle}">
-            <i class="fa-regular fa-trash-can text-[11px]"></i>
-          </button>
-        </td>
-      </tr>
-    `;
-    adminUsersListTbody.insertAdjacentHTML("beforeend", row);
-  });
+      const row = `
+        <tr class="text-xs text-gray-300 animate-fade-in">
+          <td class="py-2.5 pl-2">${charPreview}</td>
+          <td class="py-2.5 font-mono font-semibold">${p.password}</td>
+          <td class="py-2.5">${roleBadge}</td>
+          <td class="py-2.5 text-center space-x-2">
+            <button class="text-mafia-greenLight hover:text-white font-semibold" onclick="openEditUserModal('${p.id || p.password}', '${escapedPass}', '${p.role}', '${p.charId || ''}', '${escapedName}', '${escapedImg}')" title="Editar Usuário">
+              <i class="fa-regular fa-pen-to-square text-[11px]"></i>
+            </button>
+            <button class="${btnClass} font-semibold" onclick="${deleteAction}" title="${deleteTitle}">
+              <i class="fa-regular fa-trash-can text-[11px]"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+      adminUsersListTbody.insertAdjacentHTML("beforeend", row);
+    });
+  } catch (error) {
+    console.error("Erro crítico na renderização da lista de usuários:", error);
+  }
 }
 
 // Funções para controle do Modal de Editar Usuários

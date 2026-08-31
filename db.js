@@ -298,13 +298,12 @@ export async function db_getPasswords() {
       await initFirebase();
       if (firestore) {
         const passwordsRef = firebaseCollection(firestore, "passwords");
-        const q = firebaseQuery(passwordsRef, firebaseOrderBy("timestamp", "asc"));
-        const querySnapshot = await firebaseGetDocs(q);
+        const querySnapshot = await firebaseGetDocs(passwordsRef);
         const list = [];
         querySnapshot.forEach((doc) => {
           list.push({ id: doc.id, ...doc.data() });
         });
-        return list;
+        return list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       }
     } catch (error) {
       console.error("Erro ao obter senhas do Firebase:", error);
@@ -312,7 +311,7 @@ export async function db_getPasswords() {
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_passwords") || "[]");
-  return list.sort((a, b) => a.timestamp - b.timestamp);
+  return list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 }
 
 // 4. Deletar Senha (Admin)
