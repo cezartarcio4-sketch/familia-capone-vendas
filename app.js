@@ -75,6 +75,7 @@ const metaProductGroupMaterials = document.getElementById("meta-product-group-ma
 const metaCustomProductContainer = document.getElementById("meta-custom-product-container");
 const metaCustomProductInput = document.getElementById("meta-custom-product");
 const metaDateInput = document.getElementById("meta-date");
+const metaPhotoInput = document.getElementById("meta-photo");
 
 // Admin - Gerenciamento de Senhas
 const adminPasswordForm = document.getElementById("admin-password-form");
@@ -123,6 +124,12 @@ const btnOpenPriceModal = document.getElementById("btn-open-price-modal");
 const btnClosePriceModal = document.getElementById("btn-close-price-modal");
 const btnClosePriceModalBottom = document.getElementById("btn-close-price-modal-bottom");
 const priceTableBody = document.getElementById("price-table-body");
+
+// Membro - Popup Salário Semanal
+const salaryModal = document.getElementById("salary-modal");
+const btnOpenSalaryModal = document.getElementById("btn-open-salary-modal");
+const btnCloseSalaryModal = document.getElementById("btn-close-salary-modal");
+const btnCloseSalaryModalBottom = document.getElementById("btn-close-salary-modal-bottom");
 
 // Admin - Catálogo (Adicionar Produtos e Materiais)
 const adminProductAddForm = document.getElementById("admin-product-add-form");
@@ -271,6 +278,22 @@ function setupEventListeners() {
   btnOpenPriceModal.addEventListener("click", openPriceModal);
   btnClosePriceModal.addEventListener("click", closePriceModal);
   btnClosePriceModalBottom.addEventListener("click", closePriceModal);
+
+  // Escuta do Popup de Salário Semanal (Membro)
+  if (btnOpenSalaryModal && salaryModal) {
+    btnOpenSalaryModal.addEventListener("click", () => salaryModal.classList.remove("hidden"));
+  }
+  if (btnCloseSalaryModal && salaryModal) {
+    btnCloseSalaryModal.addEventListener("click", () => salaryModal.classList.add("hidden"));
+  }
+  if (btnCloseSalaryModalBottom && salaryModal) {
+    btnCloseSalaryModalBottom.addEventListener("click", () => salaryModal.classList.add("hidden"));
+  }
+  if (salaryModal) {
+    salaryModal.addEventListener("click", (e) => {
+      if (e.target === salaryModal) salaryModal.classList.add("hidden");
+    });
+  }
 
   adminPasswordForm.addEventListener("submit", handleAddPasswordSubmit);
   adminWeeklyGoalForm.addEventListener("submit", handleWeeklyGoalSubmit);
@@ -561,6 +584,7 @@ function openMetaModal() {
   metaCustomProductContainer.classList.add("hidden");
   metaCustomProductInput.removeAttribute("required");
   metaDateInput.value = new Date().toISOString().split("T")[0];
+  if (metaPhotoInput) metaPhotoInput.value = "";
 
   const nameInput = document.getElementById("meta-name");
   if (nameInput) {
@@ -592,6 +616,7 @@ async function handleMetaSubmit(e) {
     product = metaCustomProductInput.value.trim();
   }
   const quantity = parseInt(document.getElementById("meta-quantity").value) || 0;
+  const photo = metaPhotoInput ? metaPhotoInput.value.trim() : "";
   const date = metaDateInput.value;
   const inBauValue = document.querySelector('input[name="meta-in-bau"]:checked').value;
   const inBau = (inBauValue === "sim");
@@ -606,7 +631,7 @@ async function handleMetaSubmit(e) {
   btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Enviando...`;
 
   try {
-    await db_addMeta(name, product, quantity, date, inBau);
+    await db_addMeta(name, product, quantity, date, inBau, photo);
     closeMetaModal();
     showToast("Meta registrada com sucesso!");
     loadDashboardData();
@@ -914,6 +939,140 @@ async function renderRanking() {
     rankingTableBody.insertAdjacentHTML("beforeend", row);
   });
 }
+
+async function renderMetasFeed() {
+  try {
+    const metas = await db_getMetas();
+
+    // 1. Feed do Membro Logado (Minhas Metas Recentes)
+    if (metasFeed) {
+      metasFeed.innerHTML = "";
+      const myMetas = metas.filter(m => 
+        (m.name && state.charName && m.name.toLowerCase() === state.charName.toLowerCase())
+      );
+
+      const displayMetas = myMetas.length > 0 ? myMetas.slice(0, 10) : metas.slice(0, 5);
+
+      if (displayMetas.length === 0) {
+        metasFeed.innerHTML = `<p class="text-[11px] text-gray-500 italic text-center py-4">Nenhum envio registrado ainda. Clique em "Registrar Meta" para começar!</p>`;
+      } else {
+        displayMetas.forEach(m => {
+          let dateFormatted = m.date || "";
+          try {
+            const parts = m.date.split("-");
+            if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
+          } catch(e){}
+
+          const photoHtml = m.photo ? `
+            <a href="${m.photo}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 group relative block" title="Ver foto comprovante">
+              <img src="${m.photo}" alt="Comprovante" class="w-10 h-10 md:w-11 md:h-11 rounded object-cover border border-mafia-green/50 group-hover:border-mafia-greenNeon shadow transition duration-150">
+              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded transition">
+                <i class="fa-solid fa-magnifying-glass-plus text-white text-[10px]"></i>
+              </div>
+            </a>
+          ` : `
+            <div class="w-10 h-10 md:w-11 md:h-11 rounded bg-mafia-black/80 border border-gray-800 flex items-center justify-center text-gray-600 flex-shrink-0" title="Sem foto comprovante">
+              <i class="fa-solid fa-image text-xs"></i>
+            </div>
+          `;
+
+          const bauBadge = m.inBau
+            ? `<span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-green-950/60 border border-green-800/80 text-green-400"><i class="fa-solid fa-box-archive mr-1"></i>No Baú</span>`
+            : `<span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-gray-900 border border-gray-800 text-gray-400">Fora do Baú</span>`;
+
+          const card = `
+            <div class="p-2.5 rounded bg-mafia-dark/70 border border-gray-800/80 flex items-center justify-between gap-2.5 text-xs animate-fade-in hover:border-gray-700 transition">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-white text-xs md:text-sm truncate">${m.product}</div>
+                <div class="text-[10px] text-gray-400 flex items-center gap-1.5 mt-0.5">
+                  <span>${dateFormatted}</span>
+                  <span>•</span>
+                  ${bauBadge}
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 flex-shrink-0">
+                <div class="text-right">
+                  <span class="block text-xs md:text-sm font-bold font-mono text-mafia-greenNeon">+${m.quantity}</span>
+                  <span class="text-[8px] uppercase font-bold text-gray-500">unidades</span>
+                </div>
+                ${photoHtml}
+              </div>
+            </div>
+          `;
+          metasFeed.insertAdjacentHTML("beforeend", card);
+        });
+      }
+    }
+
+    // 2. Feed Geral de Monitoramento para o Administrador
+    if (adminAllMetasFeed) {
+      adminAllMetasFeed.innerHTML = "";
+      if (metas.length === 0) {
+        adminAllMetasFeed.innerHTML = `<p class="text-[11px] text-gray-500 italic text-center py-4">Nenhuma meta enviada por membros até o momento.</p>`;
+      } else {
+        metas.forEach(m => {
+          let dateFormatted = m.date || "";
+          try {
+            const parts = m.date.split("-");
+            if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
+          } catch(e){}
+
+          const photoHtml = m.photo ? `
+            <a href="${m.photo}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 group relative block" title="Ver foto comprovante">
+              <img src="${m.photo}" alt="Comprovante" class="w-10 h-10 md:w-11 md:h-11 rounded object-cover border border-mafia-green/50 group-hover:border-mafia-greenNeon shadow transition duration-150">
+              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded transition">
+                <i class="fa-solid fa-magnifying-glass-plus text-white text-[10px]"></i>
+              </div>
+            </a>
+          ` : `
+            <div class="w-10 h-10 md:w-11 md:h-11 rounded bg-mafia-black/80 border border-gray-800 flex items-center justify-center text-gray-600 flex-shrink-0" title="Sem foto comprovante">
+              <i class="fa-solid fa-image text-xs"></i>
+            </div>
+          `;
+
+          const bauBadge = m.inBau
+            ? `<span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-green-950/60 border border-green-800 text-green-400">Baú: Sim</span>`
+            : `<span class="text-[8px] font-bold px-1.5 py-0.5 rounded bg-gray-900 border border-gray-800 text-gray-400">Baú: Não</span>`;
+
+          const card = `
+            <div class="p-2.5 rounded bg-mafia-dark/50 border border-gray-800/80 flex items-center justify-between gap-2 text-xs animate-fade-in hover:border-gray-700 transition">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-gray-200 text-xs truncate">${m.name || 'Membro'}</div>
+                <div class="text-[10px] text-gray-400 truncate">${m.product} • ${dateFormatted}</div>
+                <div class="mt-0.5">${bauBadge}</div>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="text-right">
+                  <span class="block text-xs md:text-sm font-bold font-mono text-mafia-greenNeon">+${m.quantity}</span>
+                  <span class="text-[8px] uppercase font-bold text-gray-500">itens</span>
+                </div>
+                ${photoHtml}
+                <button class="text-red-500 hover:text-red-400 p-1 font-semibold transition ml-1" onclick="handleDeleteMeta('${m.id}')" title="Excluir Envio">
+                  <i class="fa-regular fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+          `;
+          adminAllMetasFeed.insertAdjacentHTML("beforeend", card);
+        });
+      }
+    }
+  } catch (error) {
+    console.error("Erro ao renderizar feeds de metas:", error);
+  }
+}
+
+window.handleDeleteMeta = async function(id) {
+  if (await showConfirm("Excluir Envio de Meta", "Tem certeza que deseja remover este envio de meta? O ranking será recalculado.")) {
+    try {
+      await db_deleteMeta(id);
+      showToast("Envio removido com sucesso!");
+      loadDashboardData();
+    } catch(err) {
+      showToast("Erro ao excluir envio de meta.", "error");
+    }
+  }
+};
 
 async function renderWeaponsListAdmin() {
   const list = await db_getFarmInfo();

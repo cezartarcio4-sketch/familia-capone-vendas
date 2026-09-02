@@ -572,11 +572,29 @@
         <!-- COLUNA DIREITA (INFORMAÇÕES DE FARM & METAS RECENTES) - 5 cols -->
         <div class="lg:col-span-5 space-y-6 md:space-y-8">
           
+          <!-- SEÇÃO: SALÁRIO SEMANAL -->
+          <div class="mafia-card p-4 md:p-6 text-center">
+            <div class="flex justify-between items-center mb-3 pb-2 border-b border-mafia-green/20 flex-col sm:flex-row gap-2">
+              <h2 class="font-mafia text-base md:text-lg font-bold text-gray-200 flex items-center gap-2 justify-center sm:justify-start">
+                <i class="fa-solid fa-sack-dollar text-mafia-greenLight"></i>
+                <span>Salário Semanal</span>
+              </h2>
+              <span class="text-[10px] text-mafia-greenNeon font-bold uppercase tracking-wider">Benefícios</span>
+            </div>
+            <p class="text-xs text-gray-400 mb-4 leading-relaxed text-center sm:text-left">
+              Consulte a tabela oficial de pagamentos por cargo da Família, data dos pagamentos e regras de bonificação.
+            </p>
+            <button id="btn-open-salary-modal" class="btn-mafia-green w-full py-2.5 rounded text-xs md:text-sm uppercase font-semibold flex items-center justify-center gap-2 transition duration-200 glow-green">
+              <i class="fa-solid fa-money-bill-wave"></i>
+              <span>Ver Salário</span>
+            </button>
+          </div>
+
           <!-- SEÇÃO 3: PREÇOS DAS ARMAS -->
-          <div class="mafia-card p-4 md:p-6 text-center flex flex-col items-center justify-center min-h-[220px]">
+          <div class="mafia-card p-4 md:p-6 text-center flex flex-col items-center justify-center min-h-[200px]">
             <div class="w-full flex justify-between items-center mb-4 pb-2 border-b border-mafia-green/20 flex-col sm:flex-row gap-2">
               <h2 class="font-mafia text-lg md:text-xl font-bold text-white flex items-center gap-2">
-                <i class="fa-solid fa-gun text-mafia-greenLight animate-pulse"></i>
+                <i class="fa-solid fa-gun text-mafia-greenLight"></i>
                 <span>Preços das Armas</span>
               </h2>
               <span class="text-[10px] text-mafia-greenNeon font-bold uppercase tracking-wider">Catálogo</span>
@@ -654,40 +672,24 @@
           </div>
         </div>
 
-        <!-- Grid de Produto e Quantidade -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <!-- Campo: Produto -->
-          <div>
-            <label for="meta-product" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Produto / Material</label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
-                <i class="fa-solid fa-box text-mafia-greenLight"></i>
-              </span>
-              <select id="meta-product" required class="mafia-input w-full pl-10 pr-3 py-2 text-xs md:text-sm appearance-none">
-                <option value="" disabled selected>Selecione um item</option>
-                <optgroup label="Produtos Finalizados" id="meta-product-group-products">
-                </optgroup>
-                <optgroup label="Materiais de Farm" id="meta-product-group-materials">
-                </optgroup>
-                <option value="Outro">Outro (Digitar abaixo)</option>
-              </select>
-              <span class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-500">
-                <i class="fa-solid fa-chevron-down text-[10px]"></i>
-              </span>
-            </div>
-          </div>
-
-          <!-- Campo: Quantidade -->
-          <div>
-            <label for="meta-quantity" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade</label>
-            <div class="relative">
-              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
-                <i class="fa-solid fa-calculator text-mafia-greenLight"></i>
-              </span>
-              <input type="number" id="meta-quantity" min="1" required
-                class="mafia-input w-full pl-10 pr-3 py-2 text-xs md:text-sm"
-                placeholder="Ex: 200">
-            </div>
+        <!-- Campo: Produto / Material -->
+        <div>
+          <label for="meta-product" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Produto / Material</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+              <i class="fa-solid fa-box text-mafia-greenLight"></i>
+            </span>
+            <select id="meta-product" required class="mafia-input w-full pl-10 pr-3 py-2 text-xs md:text-sm appearance-none">
+              <option value="" disabled selected>Selecione um item</option>
+              <optgroup label="Produtos Finalizados" id="meta-product-group-products">
+              </optgroup>
+              <optgroup label="Materiais de Farm" id="meta-product-group-materials">
+              </optgroup>
+              <option value="Outro">Outro (Digitar abaixo)</option>
+            </select>
+            <span class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-500">
+              <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            </span>
           </div>
         </div>
 
@@ -697,6 +699,35 @@
           <input type="text" id="meta-custom-product"
             class="mafia-input w-full px-3 py-2 text-xs md:text-sm"
             placeholder="Ex: Peças de Armas, Colete...">
+        </div>
+
+        <!-- Grid de Quantidade da Meta e Link da Foto Hospedado -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <!-- Campo: Quantidade da Meta -->
+          <div>
+            <label for="meta-quantity" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade da Meta</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <i class="fa-solid fa-calculator text-mafia-greenLight"></i>
+              </span>
+              <input type="number" id="meta-quantity" min="1" required
+                class="mafia-input w-full pl-10 pr-3 py-2 text-xs md:text-sm"
+                placeholder="Ex: 200">
+            </div>
+          </div>
+
+          <!-- Campo: Foto Comprovante -->
+          <div>
+            <label for="meta-photo" class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Foto Comprovante (Link Hospedado)</label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">
+                <i class="fa-solid fa-image text-mafia-greenLight"></i>
+              </span>
+              <input type="url" id="meta-photo"
+                class="mafia-input w-full pl-10 pr-3 py-2 text-xs md:text-sm"
+                placeholder="https://i.postimg.cc/... (Opcional)">
+            </div>
+          </div>
         </div>
 
         <!-- Grid de Data e Opção de Baú -->
@@ -836,6 +867,142 @@
           <button type="submit" class="btn-mafia-green flex-1 py-2 rounded text-xs md:text-sm uppercase">Salvar Alterações</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INFORMAÇÕES DE SALÁRIO SEMANAL -->
+  <div id="salary-modal" class="hidden fixed inset-0 flex items-center justify-center bg-black/95 backdrop-blur-md z-50 p-3 sm:p-4">
+    <div class="mafia-card max-w-xl w-full p-5 md:p-7 relative animate-fade-in text-center flex flex-col max-h-[90vh] border border-mafia-green/40 shadow-2xl">
+      <!-- Botão Fechar Topo -->
+      <button id="btn-close-salary-modal" class="absolute top-4 right-4 text-gray-500 hover:text-gray-200 transition duration-150 p-1">
+        <i class="fa-solid fa-xmark text-xl"></i>
+      </button>
+
+      <!-- Conteúdo com Scroll Centralizado -->
+      <div class="overflow-y-auto pr-1 text-center space-y-5">
+        
+        <!-- Header Centralizado -->
+        <div class="pb-4 border-b border-mafia-green/30">
+          <div class="w-14 h-14 mx-auto rounded-full bg-mafia-green/10 border border-mafia-green/40 flex items-center justify-center text-mafia-greenNeon text-2xl mb-2.5 glow-green">
+            <i class="fa-solid fa-sack-dollar"></i>
+          </div>
+          <h3 class="font-mafia text-lg md:text-xl font-bold text-white tracking-wide">
+            💰 INFORMAÇÕES DE SALÁRIO
+          </h3>
+          <p class="text-[11px] uppercase tracking-widest text-mafia-greenNeon font-semibold mt-0.5">Máfia Forest</p>
+        </div>
+
+        <!-- Bloco: Pagamento Semanal -->
+        <div class="bg-mafia-dark/60 border border-gray-800/80 rounded-lg p-4 text-center space-y-2.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/60 border border-emerald-800/60 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+            <i class="fa-solid fa-calendar-check text-xs"></i>
+            <span>📅 Pagamento Semanal</span>
+          </div>
+          <p class="text-xs md:text-sm text-gray-200 leading-relaxed font-medium">
+            Os salários dos membros são pagos <strong class="text-white">semanalmente, todos os domingos</strong>.
+          </p>
+          <p class="text-[11px] md:text-xs text-gray-300 leading-relaxed">
+            O pagamento é realizado <strong class="text-mafia-greenLight">automaticamente e diretamente pelo Passaporte</strong> de cada membro, sem necessidade de solicitar ou cobrar o pagamento.
+          </p>
+          <p class="text-[11px] md:text-xs text-gray-400 leading-relaxed">
+            Cada cargo possui um salário específico, de acordo com sua responsabilidade e posição dentro da Família.
+          </p>
+          <div class="text-[11px] text-gray-300 bg-black/50 p-2.5 rounded border border-gray-800 leading-relaxed">
+            Além do salário fixo, também poderão existir <strong class="text-gray-200">Metas Semanais</strong>, onde os membros que apresentarem os melhores resultados poderão receber <strong class="text-mafia-greenNeon">bonificações e prêmios extras</strong>.
+          </div>
+        </div>
+
+        <!-- Bloco: Pagamento por Cargo (Cards destacados) -->
+        <div class="space-y-3">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/20 text-gray-200 text-xs font-bold uppercase tracking-wider">
+            <i class="fa-solid fa-money-bill-transfer text-mafia-greenNeon text-xs"></i>
+            <span>💵 Pagamento por Cargo</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-center">
+            
+            <!-- ASPIRANTE -->
+            <div class="p-3.5 rounded-lg bg-mafia-dark/80 border border-gray-800 hover:border-mafia-green/50 transition flex flex-col items-center justify-center">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
+                <span>🟢</span>
+                <span>ASPIRANTE</span>
+              </div>
+              <div class="text-xs text-mafia-greenLight font-bold mt-1">
+                💰 Bônus de 2.500
+              </div>
+              <span class="text-[10px] text-gray-400 mt-0.5">a cada minuto ON na cidade</span>
+            </div>
+
+            <!-- EXECUTOR -->
+            <div class="p-3.5 rounded-lg bg-mafia-dark/80 border border-gray-800 hover:border-mafia-green/50 transition flex flex-col items-center justify-center">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
+                <span>🟢</span>
+                <span>EXECUTOR</span>
+              </div>
+              <div class="text-sm font-bold font-mono text-mafia-greenNeon mt-1">
+                💰 R$ 15.000
+              </div>
+              <span class="text-[10px] text-gray-400 mt-0.5">por semana</span>
+            </div>
+
+            <!-- CAPANGA -->
+            <div class="p-3.5 rounded-lg bg-mafia-dark/80 border border-gray-800 hover:border-mafia-green/50 transition flex flex-col items-center justify-center">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
+                <span>🟢</span>
+                <span>CAPANGA</span>
+              </div>
+              <div class="text-sm font-bold font-mono text-mafia-greenNeon mt-1">
+                💰 R$ 35.000
+              </div>
+              <span class="text-[10px] text-gray-400 mt-0.5">por semana</span>
+            </div>
+
+            <!-- CAPO -->
+            <div class="p-3.5 rounded-lg bg-mafia-dark/80 border border-gray-800 hover:border-mafia-green/50 transition flex flex-col items-center justify-center">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-white mb-1">
+                <span>🟢</span>
+                <span>CAPO</span>
+              </div>
+              <div class="text-sm font-bold font-mono text-mafia-greenNeon mt-1">
+                💰 R$ 50.000
+              </div>
+              <span class="text-[10px] text-gray-400 mt-0.5">por semana</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Bloco: Meta Semanal & Bonificação -->
+        <div class="bg-gradient-to-b from-mafia-dark/80 to-black/90 border border-mafia-green/30 rounded-lg p-4 text-center space-y-2.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-950/40 border border-yellow-800/60 text-yellow-400 text-xs font-bold uppercase tracking-wider">
+            <i class="fa-solid fa-trophy text-xs"></i>
+            <span>🏆 Meta Semanal</span>
+          </div>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Além do salário semanal, a Família poderá estabelecer <strong class="text-white">metas semanais</strong> para os membros.
+          </p>
+          <p class="text-xs text-gray-300 leading-relaxed">
+            O membro que se destacar e alcançar o melhor desempenho poderá receber uma <strong class="text-mafia-greenNeon">bonificação especial</strong>, definida pela liderança.
+          </p>
+          
+          <div class="my-3 py-2.5 px-3 border-l-2 border-r-2 border-mafia-green/60 bg-mafia-green/10 rounded text-xs italic text-gray-200">
+            "Quanto maior seu comprometimento, maior será sua recompensa."
+          </div>
+
+          <p class="text-[11px] text-gray-400 font-semibold tracking-wide">
+            Mantenha-se ativo, cumpra suas funções e mostre seu valor dentro da Máfia Forest.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Botão Fechar Rodapé -->
+      <div class="pt-4 border-t border-gray-800/80 mt-4">
+        <button id="btn-close-salary-modal-bottom" class="btn-mafia-dark w-full py-2.5 rounded text-xs uppercase font-semibold">
+          Fechar Informações
+        </button>
+      </div>
+
     </div>
   </div>
 

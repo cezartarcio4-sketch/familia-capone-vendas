@@ -439,13 +439,14 @@ export async function db_saveWeeklyGoal(icon, prize, value, targetQuantity) {
 // MÉTODOS DE METAS ENVIADAS (METAS)
 // ==========================================
 
-export async function db_addMeta(name, product, quantity, date, inBau) {
+export async function db_addMeta(name, product, quantity, date, inBau, photo) {
   const metaData = {
     name: name.trim(),
     product: product.trim(),
     quantity: parseInt(quantity) || 0,
     date: date || new Date().toISOString().split("T")[0],
     inBau: inBau === true || inBau === "sim",
+    photo: (photo || "").trim(),
     timestamp: Date.now()
   };
 
