@@ -693,6 +693,18 @@ async function handleWeeklyGoalSubmit(e) {
   }
 }
 
+function formatPriceBRL(val) {
+  if (!val && val !== 0) return "R$ 0";
+  let str = String(val).trim();
+  if (/^r\$/i.test(str)) {
+    str = str.replace(/^r\$\s*/i, "").trim();
+  }
+  if (/^\d+$/.test(str)) {
+    str = Number(str).toLocaleString("pt-BR");
+  }
+  return `R$ ${str}`;
+}
+
 async function openPriceModal() {
   const list = await db_getFarmInfo();
   priceTableBody.innerHTML = "";
@@ -712,16 +724,25 @@ async function openPriceModal() {
       else if (item.difficulty === "Munição") catColor = "border-cyan-900/40 text-cyan-400 bg-cyan-950/20";
       else if (item.difficulty === "Equipamento") catColor = "border-slate-700/60 text-slate-300 bg-slate-800/20";
 
+      const formattedPrice = formatPriceBRL(item.price);
+
       const row = `
-        <tr class="text-xs text-gray-300">
-          <td class="py-2.5 pr-2 font-bold text-gray-100">
-            <div>${item.title}</div>
-            <div class="text-[9px] text-gray-500 font-normal italic leading-tight mt-0.5">${item.desc}</div>
+        <tr class="text-xs text-gray-300 hover:bg-mafia-dark/40 transition">
+          <td class="py-3 pr-2 font-bold text-gray-100">
+            <div class="text-xs md:text-sm font-semibold text-white">${item.title}</div>
+            <div class="text-[9px] md:text-[10px] text-gray-400 font-normal italic leading-tight mt-0.5">${item.desc || ""}</div>
           </td>
-          <td class="py-2.5">
-            <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${catColor}">${item.difficulty}</span>
+          <td class="py-3">
+            <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${catColor}">${item.difficulty}</span>
           </td>
-          <td class="py-2.5 text-right font-mono font-bold text-mafia-greenNeon pr-2">${item.price}</td>
+          <td class="py-3 text-right pr-2 whitespace-nowrap">
+            <div class="inline-flex items-center gap-1.5 bg-green-950/40 border border-green-800/60 px-2.5 py-1 rounded shadow-sm">
+              <i class="fa-solid fa-money-bill-wave text-mafia-greenLight text-xs"></i>
+              <span class="font-mono font-extrabold text-sm md:text-base text-mafia-greenNeon tracking-wide">
+                ${formattedPrice}
+              </span>
+            </div>
+          </td>
         </tr>
       `;
       priceTableBody.insertAdjacentHTML("beforeend", row);
@@ -845,6 +866,35 @@ async function renderRanking() {
   const ranking = await db_getRanking();
   const goal = await db_getWeeklyGoal();
   const target = goal.targetQuantity || 500;
+  const users = await db_getPasswords();
+  const defaultAvatar = "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+
+  function getUserProfile(memberName) {
+    if (!memberName) return { photo: defaultAvatar, charId: "", displayName: "Membro" };
+    const cleanName = memberName.toLowerCase().trim();
+    const cleanDigits = memberName.replace(/\D/g, "");
+
+    // 1. Tenta correspondência exata por nome
+    let match = users.find(u => u.charName && u.charName.toLowerCase().trim() === cleanName);
+    
+    // 2. Tenta por ID do passaporte se o membro digitou o número
+    if (!match && cleanDigits) {
+      match = users.find(u => u.charId && String(u.charId).trim() === cleanDigits);
+    }
+    
+    // 3. Tenta correspondência parcial por nome
+    if (!match) {
+      match = users.find(u => 
+        u.charName && (cleanName.includes(u.charName.toLowerCase().trim()) || u.charName.toLowerCase().trim().includes(cleanName))
+      );
+    }
+
+    return {
+      photo: (match && match.charImage && match.charImage.trim()) ? match.charImage.trim() : defaultAvatar,
+      charId: match && match.charId ? match.charId : "",
+      displayName: match && match.charName ? match.charName : memberName
+    };
+  }
 
   podiumContainer.innerHTML = "";
   rankingTableBody.innerHTML = "";
@@ -859,37 +909,48 @@ async function renderRanking() {
     return;
   }
 
+  // APENAS OS 3 PRIMEIROS COLOCADOS
   const topThree = ranking.slice(0, 3);
   const podiumOrder = [];
   
-  if (topThree.length >= 2) podiumOrder.push({ ...topThree[1], pos: 2 }); 
-  if (topThree.length >= 1) podiumOrder.push({ ...topThree[0], pos: 1 }); 
-  if (topThree.length >= 3) podiumOrder.push({ ...topThree[2], pos: 3 }); 
+  if (topThree.length >= 2) podiumOrder.push({ ...topThree[1], pos: 2, profile: getUserProfile(topThree[1].name) }); 
+  if (topThree.length >= 1) podiumOrder.push({ ...topThree[0], pos: 1, profile: getUserProfile(topThree[0].name) }); 
+  if (topThree.length >= 3) podiumOrder.push({ ...topThree[2], pos: 3, profile: getUserProfile(topThree[2].name) }); 
 
   podiumOrder.forEach(membro => {
+    const prof = membro.profile;
     let podiumHtml = "";
     if (membro.pos === 1) {
       podiumHtml = `
         <div class="flex flex-col items-center z-10 scale-105">
-          <i class="fa-solid fa-crown text-white text-2xl mb-0.5 filter drop-shadow-[0_0_8px_rgba(74,222,128,0.6)] animate-bounce"></i>
-          <div class="w-12 h-12 rounded-full bg-green-950/40 border-2 border-mafia-greenLight flex items-center justify-center font-bold text-mafia-greenNeon text-base shadow-lg mb-1.5">1º</div>
-          <span class="text-xs font-mafia font-bold text-white max-w-[85px] truncate text-center" title="${membro.name}">${membro.name}</span>
+          <i class="fa-solid fa-crown text-yellow-400 text-2xl mb-1 filter drop-shadow-[0_0_10px_rgba(250,204,21,0.8)] animate-bounce"></i>
+          <div class="relative mb-1.5">
+            <img src="${prof.photo}" alt="${prof.displayName}" class="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover border-2 border-mafia-greenLight shadow-[0_0_15px_rgba(74,222,128,0.6)]">
+            <span class="absolute -bottom-1 -right-1 bg-mafia-green text-white font-bold text-[10px] w-5 h-5 rounded-full border border-white flex items-center justify-center shadow">1º</span>
+          </div>
+          <span class="text-xs font-mafia font-bold text-white max-w-[90px] truncate text-center" title="${prof.displayName}">${prof.displayName}</span>
           <span class="text-[9px] bg-mafia-green/20 border border-mafia-greenLight/30 text-mafia-greenNeon font-bold px-2 py-0.5 rounded-full mt-1">${membro.totalQuantity} items</span>
         </div>
       `;
     } else if (membro.pos === 2) {
       podiumHtml = `
         <div class="flex flex-col items-center">
-          <div class="w-10 h-10 rounded-full bg-gray-900 border border-gray-400 flex items-center justify-center font-bold text-gray-200 text-sm shadow mb-1.5">2º</div>
-          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[75px] truncate text-center" title="${membro.name}">${membro.name}</span>
+          <div class="relative mb-1.5">
+            <img src="${prof.photo}" alt="${prof.displayName}" class="w-11 h-11 md:w-13 md:h-13 rounded-full object-cover border-2 border-gray-300 shadow-[0_0_10px_rgba(255,255,255,0.3)]">
+            <span class="absolute -bottom-1 -right-1 bg-gray-700 text-white font-bold text-[9px] w-5 h-5 rounded-full border border-gray-400 flex items-center justify-center shadow">2º</span>
+          </div>
+          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[75px] truncate text-center" title="${prof.displayName}">${prof.displayName}</span>
           <span class="text-[9px] bg-white/5 border border-white/20 text-white font-bold px-2 py-0.5 rounded-full mt-1">${membro.totalQuantity} items</span>
         </div>
       `;
     } else if (membro.pos === 3) {
       podiumHtml = `
         <div class="flex flex-col items-center">
-          <div class="w-9 h-9 rounded-full bg-green-950/20 border border-green-800 flex items-center justify-center font-bold text-green-600 text-xs shadow mb-1.5">3º</div>
-          <span class="text-[11px] font-mafia font-bold text-green-700 max-w-[65px] truncate text-center" title="${membro.name}">${membro.name}</span>
+          <div class="relative mb-1.5">
+            <img src="${prof.photo}" alt="${prof.displayName}" class="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover border-2 border-amber-800/80 shadow-[0_0_8px_rgba(180,83,9,0.3)]">
+            <span class="absolute -bottom-1 -right-1 bg-amber-950 text-amber-300 font-bold text-[9px] w-5 h-5 rounded-full border border-amber-700 flex items-center justify-center shadow">3º</span>
+          </div>
+          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[65px] truncate text-center" title="${prof.displayName}">${prof.displayName}</span>
           <span class="text-[9px] bg-green-950/30 border border-green-900/30 text-green-500 font-bold px-1.5 py-0.5 rounded-full mt-1">${membro.totalQuantity} items</span>
         </div>
       `;
@@ -897,12 +958,14 @@ async function renderRanking() {
     podiumContainer.innerHTML += podiumHtml;
   });
 
-  if (ranking.length === 1) {
+  if (topThree.length === 1) {
     podiumContainer.insertAdjacentHTML("afterbegin", `<div class="w-10 opacity-0"></div>`);
     podiumContainer.insertAdjacentHTML("beforeend", `<div class="w-9 opacity-0"></div>`);
   }
 
-  ranking.forEach((membro, index) => {
+  // TABELA: MOSTRAR APENAS OS 3 PRIMEIROS COLOCADOS COM FOTO
+  topThree.forEach((membro, index) => {
+    const prof = getUserProfile(membro.name);
     let positionBadge = "";
     if (index === 0) positionBadge = `<span class="text-mafia-greenLight font-bold"><i class="fa-solid fa-medal"></i> 1</span>`;
     else if (index === 1) positionBadge = `<span class="text-white font-bold"><i class="fa-solid fa-medal"></i> 2</span>`;
@@ -924,12 +987,20 @@ async function renderRanking() {
       <tr class="text-xs md:text-sm">
         <td class="py-2.5 px-3 text-center font-mono">${positionBadge}</td>
         <td class="py-2.5 px-3 text-left">
-          <div class="font-semibold text-gray-200">${membro.name}</div>
-          <div class="text-[9px] text-gray-500 font-normal italic max-w-[150px] md:max-w-xs truncate" title="${productsDetails}">
-            ${productsDetails}
-          </div>
-          <div class="w-full bg-mafia-black/80 border border-gray-800/80 rounded-full h-1.5 mt-1 overflow-hidden">
-            <div class="${progressColor} h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+          <div class="flex items-center gap-2.5">
+            <img src="${prof.photo}" alt="${prof.displayName}" class="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover border border-mafia-green/40 shadow shrink-0">
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-gray-200 truncate flex items-center gap-1.5">
+                <span>${prof.displayName}</span>
+                ${prof.charId ? `<span class="text-[9px] text-gray-500 font-mono font-normal">#${prof.charId}</span>` : ''}
+              </div>
+              <div class="text-[9px] text-gray-500 font-normal italic max-w-[150px] md:max-w-xs truncate" title="${productsDetails}">
+                ${productsDetails}
+              </div>
+              <div class="w-full bg-mafia-black/80 border border-gray-800/80 rounded-full h-1.5 mt-1 overflow-hidden">
+                <div class="${progressColor} h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
+              </div>
+            </div>
           </div>
         </td>
         <td class="py-2.5 px-3 text-center text-gray-500 text-[10px] md:text-xs font-mono">${membro.metasCount} envios</td>
@@ -1098,7 +1169,9 @@ async function renderWeaponsListAdmin() {
     const row = `
       <tr class="text-xs text-gray-300">
         <td class="py-2.5 font-bold text-gray-100">${item.title} <div class="text-[9px] text-gray-500 font-normal italic leading-none mt-0.5">${item.desc}</div></td>
-        <td class="py-2.5 text-mafia-greenLight font-semibold">${item.price}</td>
+        <td class="py-2.5 text-mafia-greenNeon font-mono font-bold text-xs md:text-sm whitespace-nowrap">
+          <i class="fa-solid fa-money-bill-wave text-mafia-greenLight text-[10px] mr-1"></i>${formatPriceBRL(item.price)}
+        </td>
         <td class="py-2.5"><span class="px-2 py-0.5 rounded border text-[9px] ${catColor}">${item.difficulty}</span></td>
         <td class="py-2.5 text-right space-x-2">
           <button class="text-white hover:text-gray-300 font-semibold btn-edit-farm" data-id="${item.id}"><i class="fa-regular fa-pen-to-square"></i></button>
