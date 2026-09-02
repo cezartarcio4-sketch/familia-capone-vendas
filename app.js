@@ -110,13 +110,19 @@ const adminWeeklyGoalForm = document.getElementById("admin-weekly-goal-form");
 const adminWeeklyIcon = document.getElementById("admin-weekly-icon");
 const adminWeeklyPrize = document.getElementById("admin-weekly-prize");
 const adminWeeklyValue = document.getElementById("admin-weekly-value");
-const adminWeeklyTarget = document.getElementById("admin-weekly-target");
+const adminWeeklyProd1 = document.getElementById("admin-weekly-prod-1");
+const adminWeeklyQty1 = document.getElementById("admin-weekly-qty-1");
+const adminWeeklyProd2 = document.getElementById("admin-weekly-prod-2");
+const adminWeeklyQty2 = document.getElementById("admin-weekly-qty-2");
 
 // Membro - Visualização do Prêmio da Semana
 const weeklyPrizeIconContainer = document.getElementById("weekly-prize-icon-container");
 const weeklyPrizeName = document.getElementById("weekly-prize-name");
 const weeklyPrizeValue = document.getElementById("weekly-prize-value");
-const weeklyPrizeTarget = document.getElementById("weekly-prize-target");
+const weeklyGoalProd1 = document.getElementById("weekly-goal-prod-1");
+const weeklyGoalQty1 = document.getElementById("weekly-goal-qty-1");
+const weeklyGoalProd2 = document.getElementById("weekly-goal-prod-2");
+const weeklyGoalQty2 = document.getElementById("weekly-goal-qty-2");
 
 // Membro - Popup Tabela de Preços (Armas)
 const priceTableModal = document.getElementById("price-table-modal");
@@ -649,7 +655,11 @@ async function renderWeeklyGoal() {
 
   weeklyPrizeName.innerText = goal.prize || "Sem prêmio";
   weeklyPrizeValue.innerText = goal.value || "R$ 0";
-  weeklyPrizeTarget.innerText = goal.targetQuantity || "0";
+
+  if (weeklyGoalProd1) weeklyGoalProd1.innerText = goal.item1Product || "Item 1";
+  if (weeklyGoalQty1) weeklyGoalQty1.innerText = `${goal.item1Quantity || 0} un`;
+  if (weeklyGoalProd2) weeklyGoalProd2.innerText = goal.item2Product || "Item 2";
+  if (weeklyGoalQty2) weeklyGoalQty2.innerText = `${goal.item2Quantity || 0} un`;
 
   let iconHtml = `<i class="fa-solid fa-car"></i>`;
   if (goal.icon === "money") {
@@ -667,7 +677,10 @@ async function renderWeeklyGoal() {
     adminWeeklyIcon.value = goal.icon || "car";
     adminWeeklyPrize.value = goal.prize || "";
     adminWeeklyValue.value = goal.value || "";
-    adminWeeklyTarget.value = goal.targetQuantity || 500;
+    if (adminWeeklyProd1) adminWeeklyProd1.value = goal.item1Product || "";
+    if (adminWeeklyQty1) adminWeeklyQty1.value = goal.item1Quantity || 300;
+    if (adminWeeklyProd2) adminWeeklyProd2.value = goal.item2Product || "";
+    if (adminWeeklyQty2) adminWeeklyQty2.value = goal.item2Quantity || 200;
   }
 }
 
@@ -676,16 +689,20 @@ async function handleWeeklyGoalSubmit(e) {
   const icon = adminWeeklyIcon.value;
   const prize = adminWeeklyPrize.value.trim();
   const value = adminWeeklyValue.value.trim();
-  const target = parseInt(adminWeeklyTarget.value) || 0;
+  const prod1 = adminWeeklyProd1 ? adminWeeklyProd1.value.trim() : "";
+  const qty1 = adminWeeklyQty1 ? (parseInt(adminWeeklyQty1.value) || 0) : 0;
+  const prod2 = adminWeeklyProd2 ? adminWeeklyProd2.value.trim() : "";
+  const qty2 = adminWeeklyQty2 ? (parseInt(adminWeeklyQty2.value) || 0) : 0;
 
-  if (!prize || !value || target <= 0) {
-    showToast("Por favor, preencha todos os campos da meta.", "error");
+  if (!prize || !value || !prod1 || qty1 <= 0 || !prod2 || qty2 <= 0) {
+    showToast("Por favor, preencha a premiação e os dados dos 2 itens da meta.", "error");
     return;
   }
 
   try {
-    await db_saveWeeklyGoal(icon, prize, value, target);
-    showToast("Meta Semanal salva com sucesso!");
+    const totalTarget = qty1 + qty2;
+    await db_saveWeeklyGoal(icon, prize, value, totalTarget, prod1, qty1, prod2, qty2);
+    showToast("Meta Semanal com 2 itens salva com sucesso!");
     loadDashboardData();
   } catch (err) {
     console.error(err);
@@ -865,7 +882,9 @@ async function handleMaterialAddSubmit(e) {
 async function renderRanking() {
   const ranking = await db_getRanking();
   const goal = await db_getWeeklyGoal();
-  const target = goal.targetQuantity || 500;
+  const target = (goal.item1Quantity || goal.item2Quantity) 
+    ? ((parseInt(goal.item1Quantity) || 0) + (parseInt(goal.item2Quantity) || 0)) 
+    : (goal.targetQuantity || 500);
   const users = await db_getPasswords();
   const defaultAvatar = "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
 

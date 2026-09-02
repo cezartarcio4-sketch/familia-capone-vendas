@@ -255,20 +255,53 @@
                       <option value="skin">👕 SKIN / Vestuário</option>
                     </select>
                   </div>
-                  <div>
-                    <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Prêmio (Produto)</label>
-                    <input type="text" id="admin-weekly-prize" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: Porsche 911 ou R$ 500k">
-                  </div>
-                  <div class="grid grid-cols-2 gap-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Prêmio (Nome da Recompensa)</label>
+                      <input type="text" id="admin-weekly-prize" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: Porsche 911 ou R$ 500k">
+                    </div>
                     <div>
                       <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Valor Estimativo</label>
                       <input type="text" id="admin-weekly-value" required class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="Ex: R$ 1.500.000">
                     </div>
-                    <div>
-                      <label class="block text-[10px] uppercase tracking-wider text-gray-400 mb-1">Quantidade Alvo</label>
-                      <input type="number" id="admin-weekly-target" required min="1" class="mafia-input w-full px-3 py-1.5 text-xs md:text-sm" placeholder="500">
+                  </div>
+
+                  <!-- Item 1 da Meta Semanal -->
+                  <div class="bg-mafia-dark/80 p-2.5 rounded border border-gray-800">
+                    <div class="text-[10px] uppercase font-bold text-white mb-1.5 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-white"></span>
+                      <span>Item 1 da Meta</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1">Qual Produto</label>
+                        <input type="text" id="admin-weekly-prod-1" required class="mafia-input w-full px-2.5 py-1.5 text-xs" placeholder="Ex: Peças de Armas">
+                      </div>
+                      <div>
+                        <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1">Quantidade</label>
+                        <input type="number" id="admin-weekly-qty-1" required min="1" class="mafia-input w-full px-2.5 py-1.5 text-xs font-mono" placeholder="Ex: 300">
+                      </div>
                     </div>
                   </div>
+
+                  <!-- Item 2 da Meta Semanal -->
+                  <div class="bg-mafia-dark/80 p-2.5 rounded border border-mafia-green/30">
+                    <div class="text-[10px] uppercase font-bold text-mafia-greenNeon mb-1.5 flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-mafia-greenNeon animate-pulse"></span>
+                      <span>Item 2 da Meta</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1">Qual Produto</label>
+                        <input type="text" id="admin-weekly-prod-2" required class="mafia-input w-full px-2.5 py-1.5 text-xs" placeholder="Ex: Munição 9mm">
+                      </div>
+                      <div>
+                        <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1">Quantidade</label>
+                        <input type="number" id="admin-weekly-qty-2" required min="1" class="mafia-input w-full px-2.5 py-1.5 text-xs font-mono" placeholder="Ex: 200">
+                      </div>
+                    </div>
+                  </div>
+
                   <button type="submit" class="btn-mafia-green w-full py-2.5 text-xs rounded uppercase font-semibold">Salvar Meta Semanal</button>
                 </form>
               </div>
@@ -501,19 +534,29 @@
             </div>
 
             <!-- Card de Premiação da Semana -->
-            <div class="mb-6 bg-mafia-black border border-gray-800/80 rounded p-3.5 flex items-center gap-4 text-left">
-              <div id="weekly-prize-icon-container" class="w-12 h-12 md:w-14 md:h-14 rounded bg-mafia-dark flex items-center justify-center border border-mafia-green/30 text-mafia-greenNeon text-2xl md:text-3xl">
+            <div class="mb-6 bg-mafia-black border border-gray-800/80 rounded p-3.5 flex items-center gap-4 text-left flex-col sm:flex-row">
+              <div id="weekly-prize-icon-container" class="w-12 h-12 md:w-14 md:h-14 rounded bg-mafia-dark flex items-center justify-center border border-mafia-green/30 text-mafia-greenNeon text-2xl md:text-3xl shrink-0">
                 <i class="fa-solid fa-car"></i>
               </div>
-              <div class="flex-1 min-w-0">
+              <div class="flex-1 min-w-0 w-full text-center sm:text-left">
                 <h4 class="text-[9px] md:text-[10px] uppercase tracking-wider text-mafia-greenNeon font-bold mb-0.5">Premiação da Semana</h4>
                 <div class="text-xs md:text-sm font-bold text-white truncate" id="weekly-prize-name">Porsche 911 Carrera</div>
                 <div class="text-[10px] md:text-xs text-gray-400">Valor Estimativo: <span class="font-bold text-gray-200 font-mono" id="weekly-prize-value">R$ 1.500.000</span></div>
               </div>
-              <div class="text-right border-l border-gray-800 pl-4 flex-shrink-0">
-                <span class="block text-[8px] md:text-[9px] uppercase tracking-wider text-gray-500 font-bold">Meta Semanal</span>
-                <span class="text-base md:text-lg font-bold text-white font-mono" id="weekly-prize-target">500</span>
-                <span class="block text-[8px] text-gray-500 font-bold">itens</span>
+              <div class="border-t sm:border-t-0 sm:border-l border-gray-800 pt-3 sm:pt-0 sm:pl-4 shrink-0 w-full sm:w-auto text-center sm:text-right">
+                <span class="block text-[8px] md:text-[9px] uppercase tracking-wider text-gray-400 font-bold mb-1.5">Meta Semanal</span>
+                <div class="flex sm:flex-col gap-2 justify-center sm:justify-end text-xs">
+                  <!-- Item 1 -->
+                  <div class="bg-mafia-dark/90 px-2.5 py-1 rounded border border-gray-800 flex items-center gap-2 justify-between">
+                    <span class="text-[10px] text-gray-300 font-medium truncate max-w-[110px]" id="weekly-goal-prod-1">Peças de Armas</span>
+                    <span class="font-bold font-mono text-white text-xs whitespace-nowrap" id="weekly-goal-qty-1">300 un</span>
+                  </div>
+                  <!-- Item 2 -->
+                  <div class="bg-mafia-dark/90 px-2.5 py-1 rounded border border-mafia-green/30 flex items-center gap-2 justify-between">
+                    <span class="text-[10px] text-mafia-greenLight font-medium truncate max-w-[110px]" id="weekly-goal-prod-2">Munição</span>
+                    <span class="font-bold font-mono text-mafia-greenNeon text-xs whitespace-nowrap" id="weekly-goal-qty-2">200 un</span>
+                  </div>
+                </div>
               </div>
             </div>
 

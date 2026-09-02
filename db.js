@@ -405,15 +405,23 @@ export async function db_getWeeklyGoal() {
     }
   }
 
-  return JSON.parse(localStorage.getItem("mafia_weekly_goal") || '{"icon":"car","prize":"Carro Importado Turbo","value":"R$ 800.000","targetQuantity":500}');
+  return JSON.parse(localStorage.getItem("mafia_weekly_goal") || '{"icon":"car","prize":"Carro Importado Turbo","value":"R$ 800.000","targetQuantity":500,"item1Product":"Peças de Armas","item1Quantity":300,"item2Product":"Munição","item2Quantity":200}');
 }
 
-export async function db_saveWeeklyGoal(icon, prize, value, targetQuantity) {
+export async function db_saveWeeklyGoal(icon, prize, value, targetQuantity, item1Product, item1Quantity, item2Product, item2Quantity) {
+  const q1 = parseInt(item1Quantity) || 0;
+  const q2 = parseInt(item2Quantity) || 0;
+  const total = (q1 + q2) > 0 ? (q1 + q2) : (parseInt(targetQuantity) || 500);
+
   const goalData = {
-    icon: icon.trim(),
-    prize: prize.trim(),
-    value: value.trim(),
-    targetQuantity: parseInt(targetQuantity) || 0,
+    icon: (icon || "car").trim(),
+    prize: (prize || "").trim(),
+    value: (value || "").trim(),
+    targetQuantity: total,
+    item1Product: (item1Product || "").trim(),
+    item1Quantity: q1,
+    item2Product: (item2Product || "").trim(),
+    item2Quantity: q2,
     timestamp: Date.now()
   };
 
