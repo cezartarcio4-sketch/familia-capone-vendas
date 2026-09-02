@@ -27,6 +27,33 @@ import {
 } from "./db.js";
 
 // ==========================================
+// CONSTANTES GLOBAIS E TRATAMENTO DE IMAGENS
+// ==========================================
+const DEFAULT_AVATAR = "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+const SVG_AVATAR_FALLBACK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%23052e16'/%3E%3Ccircle cx='32' cy='24' r='12' fill='%2322c55e'/%3E%3Cpath d='M14 54c0-9.94 8.06-18 18-18s18 8.06 18 18' fill='%2315803d'/%3E%3C/svg%3E";
+
+function getSafeAvatarUrl(url) {
+  if (!url || typeof url !== "string") return DEFAULT_AVATAR;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed === "null" || trimmed === "undefined" || trimmed === "none") {
+    return DEFAULT_AVATAR;
+  }
+  if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("data:image/")) {
+    return DEFAULT_AVATAR;
+  }
+  return trimmed;
+}
+
+window.handleImageError = function(img) {
+  if (!img) return;
+  if (img.src !== DEFAULT_AVATAR) {
+    img.src = DEFAULT_AVATAR;
+  } else {
+    img.src = SVG_AVATAR_FALLBACK;
+  }
+};
+
+// ==========================================
 // ESTADO DA APLICAÇÃO
 // ==========================================
 const state = {
@@ -36,7 +63,8 @@ const state = {
   currentPassword: "", // Senha usada no login atual
   charName: "",
   charId: "",
-  charImage: ""
+  charImage: "",
+  userDbId: ""
 };
 
 // ==========================================
@@ -251,11 +279,17 @@ document.addEventListener("DOMContentLoaded", () => {
   metaDateInput.value = today;
   adminOrderDate.value = today;
 
+  if (headerCharPhoto) {
+    headerCharPhoto.onerror = function() {
+      handleImageError(this);
+    };
+  }
+
   const savedAuth = sessionStorage.getItem("mafia_session");
   if (savedAuth) {
     const session = JSON.parse(savedAuth);
     state.currentPassword = session.password || "";
-    loginUser(session.role, session.charName, session.charId, session.charImage);
+    loginUser(session.role, session.charName, session.charId, session.charImage, session.userDbId || "");
   } else {
     showLogin();
   }
@@ -428,7 +462,8 @@ async function handleLoginSubmit(e) {
         password: password,
         charId: result.charId,
         charName: result.charName,
-        charImage: result.charImage
+        charImage: result.charImage,
+        userDbId: result.userDbId || ""
       }));
       
       // Ocultar elementos de login e iniciar sequência de boas-vindas interativa
@@ -450,7 +485,7 @@ async function handleLoginSubmit(e) {
       await typeMessage('"Não somos temidos pelo que fazemos, mas pelo que somos capazes de fazer."', welcomeTextContainer, 2800);
 
       // Finaliza login e exibe o dashboard principal
-      loginUser(result.role, result.charName, result.charId, result.charImage);
+      loginUser(result.role, result.charName, result.charId, result.charImage, result.userDbId || "");
       showToast(`Bem-vindo à Sede, ${result.charName}!`);
       
       // Reseta a tela de login para estados futuros
@@ -476,16 +511,23 @@ async function handleLoginSubmit(e) {
 }
 
 
-function loginUser(role, charName, charId, charImage) {
+function loginUser(role, charName, charId, charImage, userDbId = "") {
   state.authenticated = true;
   state.role = role;
   state.charName = charName || "";
   state.charId = charId || "";
-  state.charImage = charImage || "";
+  state.charImage = getSafeAvatarUrl(charImage);
+  state.userDbId = userDbId || "";
 
   headerCharName.innerText = charName || "Desconhecido";
   headerCharId.innerText = `ID: #${charId || "0"}`;
-  headerCharPhoto.src = charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+  
+  if (headerCharPhoto) {
+    headerCharPhoto.onerror = function() {
+      handleImageError(this);
+    };
+    headerCharPhoto.src = state.charImage;
+  }
 
   if (role === "admin") {
     userBadge.innerText = "Chefão";
@@ -637,7 +679,9 @@ async function handleMetaSubmit(e) {
   btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Enviando...`;
 
   try {
-    await db_addMeta(name, product, quantity, date, inBau, photo);
+    const charId = state.charId || "";
+    const userDbId = state.userDbId || "";
+    await db_addMeta(name, product, quantity, date, inBau, photo, charId, userDbId);
     closeMetaModal();
     showToast("Meta registrada com sucesso!");
     loadDashboardData();
@@ -885,35 +929,6 @@ async function renderRanking() {
   const target = (goal.item1Quantity || goal.item2Quantity) 
     ? ((parseInt(goal.item1Quantity) || 0) + (parseInt(goal.item2Quantity) || 0)) 
     : (goal.targetQuantity || 500);
-  const users = await db_getPasswords();
-  const defaultAvatar = "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
-
-  function getUserProfile(memberName) {
-    if (!memberName) return { photo: defaultAvatar, charId: "", displayName: "Membro" };
-    const cleanName = memberName.toLowerCase().trim();
-    const cleanDigits = memberName.replace(/\D/g, "");
-
-    // 1. Tenta correspondência exata por nome
-    let match = users.find(u => u.charName && u.charName.toLowerCase().trim() === cleanName);
-    
-    // 2. Tenta por ID do passaporte se o membro digitou o número
-    if (!match && cleanDigits) {
-      match = users.find(u => u.charId && String(u.charId).trim() === cleanDigits);
-    }
-    
-    // 3. Tenta correspondência parcial por nome
-    if (!match) {
-      match = users.find(u => 
-        u.charName && (cleanName.includes(u.charName.toLowerCase().trim()) || u.charName.toLowerCase().trim().includes(cleanName))
-      );
-    }
-
-    return {
-      photo: (match && match.charImage && match.charImage.trim()) ? match.charImage.trim() : defaultAvatar,
-      charId: match && match.charId ? match.charId : "",
-      displayName: match && match.charName ? match.charName : memberName
-    };
-  }
 
   podiumContainer.innerHTML = "";
   rankingTableBody.innerHTML = "";
@@ -932,45 +947,53 @@ async function renderRanking() {
   const topThree = ranking.slice(0, 3);
   const podiumOrder = [];
   
-  if (topThree.length >= 2) podiumOrder.push({ ...topThree[1], pos: 2, profile: getUserProfile(topThree[1].name) }); 
-  if (topThree.length >= 1) podiumOrder.push({ ...topThree[0], pos: 1, profile: getUserProfile(topThree[0].name) }); 
-  if (topThree.length >= 3) podiumOrder.push({ ...topThree[2], pos: 3, profile: getUserProfile(topThree[2].name) }); 
+  if (topThree.length >= 2) podiumOrder.push({ ...topThree[1], pos: 2 }); 
+  if (topThree.length >= 1) podiumOrder.push({ ...topThree[0], pos: 1 }); 
+  if (topThree.length >= 3) podiumOrder.push({ ...topThree[2], pos: 3 }); 
 
   podiumOrder.forEach(membro => {
-    const prof = membro.profile;
     let podiumHtml = "";
     if (membro.pos === 1) {
       podiumHtml = `
         <div class="flex flex-col items-center z-10 scale-105">
           <i class="fa-solid fa-crown text-yellow-400 text-2xl mb-1 filter drop-shadow-[0_0_10px_rgba(250,204,21,0.8)] animate-bounce"></i>
           <div class="relative mb-1.5">
-            <img src="${prof.photo}" alt="${prof.displayName}" class="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover border-2 border-mafia-greenLight shadow-[0_0_15px_rgba(74,222,128,0.6)]">
+            <img src="${getSafeAvatarUrl(membro.avatar)}" 
+                 alt="${membro.name}" 
+                 class="w-14 h-14 md:w-16 md:h-16 rounded-full object-cover border-2 border-mafia-greenLight shadow-[0_0_15px_rgba(74,222,128,0.6)]"
+                 onerror="handleImageError(this)">
             <span class="absolute -bottom-1 -right-1 bg-mafia-green text-white font-bold text-[10px] w-5 h-5 rounded-full border border-white flex items-center justify-center shadow">1º</span>
           </div>
-          <span class="text-xs font-mafia font-bold text-white max-w-[90px] truncate text-center" title="${prof.displayName}">${prof.displayName}</span>
-          <span class="text-[9px] bg-mafia-green/20 border border-mafia-greenLight/30 text-mafia-greenNeon font-bold px-2 py-0.5 rounded-full mt-1">${membro.totalQuantity} items</span>
+          <span class="text-xs font-mafia font-bold text-white max-w-[90px] truncate text-center" title="${membro.name}">${membro.name}</span>
+          <span class="text-[9px] bg-mafia-green/20 border border-mafia-greenLight/30 text-mafia-greenNeon font-bold px-2 py-0.5 rounded-full mt-1">${membro.totalQuantity} itens</span>
         </div>
       `;
     } else if (membro.pos === 2) {
       podiumHtml = `
         <div class="flex flex-col items-center">
           <div class="relative mb-1.5">
-            <img src="${prof.photo}" alt="${prof.displayName}" class="w-11 h-11 md:w-13 md:h-13 rounded-full object-cover border-2 border-gray-300 shadow-[0_0_10px_rgba(255,255,255,0.3)]">
-            <span class="absolute -bottom-1 -right-1 bg-gray-700 text-white font-bold text-[9px] w-5 h-5 rounded-full border border-gray-400 flex items-center justify-center shadow">2º</span>
+            <img src="${getSafeAvatarUrl(membro.avatar)}" 
+                 alt="${membro.name}" 
+                 class="w-11 h-11 md:w-13 md:h-13 rounded-full object-cover border-2 border-gray-300 shadow-[0_0_10px_rgba(255,255,255,0.3)]"
+                 onerror="handleImageError(this)">
+            <span class="absolute -bottom-1 -right-1 bg-gray-700 text-white font-bold text-[9px] w-4 h-4 rounded-full border border-gray-400 flex items-center justify-center shadow">2º</span>
           </div>
-          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[75px] truncate text-center" title="${prof.displayName}">${prof.displayName}</span>
-          <span class="text-[9px] bg-white/5 border border-white/20 text-white font-bold px-2 py-0.5 rounded-full mt-1">${membro.totalQuantity} items</span>
+          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[75px] truncate text-center" title="${membro.name}">${membro.name}</span>
+          <span class="text-[9px] bg-white/5 border border-white/20 text-white font-bold px-2 py-0.5 rounded-full mt-1">${membro.totalQuantity} itens</span>
         </div>
       `;
     } else if (membro.pos === 3) {
       podiumHtml = `
         <div class="flex flex-col items-center">
           <div class="relative mb-1.5">
-            <img src="${prof.photo}" alt="${prof.displayName}" class="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover border-2 border-amber-800/80 shadow-[0_0_8px_rgba(180,83,9,0.3)]">
+            <img src="${getSafeAvatarUrl(membro.avatar)}" 
+                 alt="${membro.name}" 
+                 class="w-10 h-10 md:w-12 md:h-12 rounded-full object-cover border-2 border-amber-800/80 shadow-[0_0_8px_rgba(180,83,9,0.3)]"
+                 onerror="handleImageError(this)">
             <span class="absolute -bottom-1 -right-1 bg-amber-950 text-amber-300 font-bold text-[9px] w-5 h-5 rounded-full border border-amber-700 flex items-center justify-center shadow">3º</span>
           </div>
-          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[65px] truncate text-center" title="${prof.displayName}">${prof.displayName}</span>
-          <span class="text-[9px] bg-green-950/30 border border-green-900/30 text-green-500 font-bold px-1.5 py-0.5 rounded-full mt-1">${membro.totalQuantity} items</span>
+          <span class="text-[11px] font-mafia font-bold text-gray-300 max-w-[65px] truncate text-center" title="${membro.name}">${membro.name}</span>
+          <span class="text-[9px] bg-green-950/30 border border-green-900/30 text-green-500 font-bold px-1.5 py-0.5 rounded-full mt-1">${membro.totalQuantity} itens</span>
         </div>
       `;
     }
@@ -984,14 +1007,13 @@ async function renderRanking() {
 
   // TABELA: MOSTRAR APENAS OS 3 PRIMEIROS COLOCADOS COM FOTO
   topThree.forEach((membro, index) => {
-    const prof = getUserProfile(membro.name);
     let positionBadge = "";
     if (index === 0) positionBadge = `<span class="text-mafia-greenLight font-bold"><i class="fa-solid fa-medal"></i> 1</span>`;
     else if (index === 1) positionBadge = `<span class="text-white font-bold"><i class="fa-solid fa-medal"></i> 2</span>`;
     else if (index === 2) positionBadge = `<span class="text-green-700 font-bold"><i class="fa-solid fa-medal"></i> 3</span>`;
     else positionBadge = `<span class="text-gray-500">${index + 1}</span>`;
 
-    const productsDetails = Object.entries(membro.products)
+    const productsDetails = Object.entries(membro.products || {})
       .map(([prod, val]) => `${prod} (${val})`)
       .join(", ");
 
@@ -1007,14 +1029,17 @@ async function renderRanking() {
         <td class="py-2.5 px-3 text-center font-mono">${positionBadge}</td>
         <td class="py-2.5 px-3 text-left">
           <div class="flex items-center gap-2.5">
-            <img src="${prof.photo}" alt="${prof.displayName}" class="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover border border-mafia-green/40 shadow shrink-0">
+            <img src="${getSafeAvatarUrl(membro.avatar)}" 
+                 alt="${membro.name}" 
+                 class="w-8 h-8 md:w-9 md:h-9 rounded-full object-cover border border-mafia-green/40 shadow shrink-0"
+                 onerror="handleImageError(this)">
             <div class="min-w-0 flex-1">
               <div class="font-semibold text-gray-200 truncate flex items-center gap-1.5">
-                <span>${prof.displayName}</span>
-                ${prof.charId ? `<span class="text-[9px] text-gray-500 font-mono font-normal">#${prof.charId}</span>` : ''}
+                <span>${membro.name}</span>
+                ${membro.charId ? `<span class="text-[9px] text-gray-500 font-mono font-normal">#${membro.charId}</span>` : ''}
               </div>
               <div class="text-[9px] text-gray-500 font-normal italic max-w-[150px] md:max-w-xs truncate" title="${productsDetails}">
-                ${productsDetails}
+                ${productsDetails || "Sem detalhes"}
               </div>
               <div class="w-full bg-mafia-black/80 border border-gray-800/80 rounded-full h-1.5 mt-1 overflow-hidden">
                 <div class="${progressColor} h-full rounded-full transition-all duration-500" style="width: ${percentage}%"></div>
@@ -1055,7 +1080,7 @@ async function renderMetasFeed() {
 
           const photoHtml = m.photo ? `
             <a href="${m.photo}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 group relative block" title="Ver foto comprovante">
-              <img src="${m.photo}" alt="Comprovante" class="w-10 h-10 md:w-11 md:h-11 rounded object-cover border border-mafia-green/50 group-hover:border-mafia-greenNeon shadow transition duration-150">
+              <img src="${m.photo}" alt="Comprovante" class="w-10 h-10 md:w-11 md:h-11 rounded object-cover border border-mafia-green/50 group-hover:border-mafia-greenNeon shadow transition duration-150" onerror="handleImageError(this)">
               <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded transition">
                 <i class="fa-solid fa-magnifying-glass-plus text-white text-[10px]"></i>
               </div>
@@ -1109,7 +1134,7 @@ async function renderMetasFeed() {
 
           const photoHtml = m.photo ? `
             <a href="${m.photo}" target="_blank" rel="noopener noreferrer" class="flex-shrink-0 group relative block" title="Ver foto comprovante">
-              <img src="${m.photo}" alt="Comprovante" class="w-10 h-10 md:w-11 md:h-11 rounded object-cover border border-mafia-green/50 group-hover:border-mafia-greenNeon shadow transition duration-150">
+              <img src="${m.photo}" alt="Comprovante" class="w-10 h-10 md:w-11 md:h-11 rounded object-cover border border-mafia-green/50 group-hover:border-mafia-greenNeon shadow transition duration-150" onerror="handleImageError(this)">
               <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded transition">
                 <i class="fa-solid fa-magnifying-glass-plus text-white text-[10px]"></i>
               </div>
@@ -1419,7 +1444,7 @@ async function renderPasswordsList() {
 
       const charPreview = `
         <div class="flex items-center space-x-1.5 text-left">
-          <img src="${p.charImage || 'https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png'}" class="w-6 h-6 rounded-full object-cover border border-mafia-green/20">
+          <img src="${getSafeAvatarUrl(p.charImage)}" alt="${p.charName || 'Membro'}" class="w-6 h-6 rounded-full object-cover border border-mafia-green/20" onerror="handleImageError(this)">
           <div class="min-w-0">
             <div class="font-bold text-gray-200 text-[10px] md:text-xs truncate max-w-[80px] md:max-w-[120px]">${p.charName || 'Desconhecido'}</div>
             <div class="text-[8px] text-gray-500 font-mono">ID: #${p.charId || '0'}</div>
@@ -1498,10 +1523,11 @@ async function handleEditUserSubmit(e) {
     const sessionStr = sessionStorage.getItem("mafia_session");
     if (sessionStr) {
       const currentSession = JSON.parse(sessionStr);
-      if (currentSession.charId === charId) {
+      const isSelf = currentSession.id === id || currentSession.userDbId === id || currentSession.charId === charId || currentSession.charName === state.charName;
+      if (isSelf) {
         state.charName = charName;
         state.charId = charId;
-        state.charImage = charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+        state.charImage = getSafeAvatarUrl(charImage);
         state.role = role;
         state.currentPassword = password;
 
@@ -1511,12 +1537,18 @@ async function handleEditUserSubmit(e) {
           password: password,
           charId: charId,
           charName: charName,
-          charImage: state.charImage
+          charImage: state.charImage,
+          userDbId: id
         }));
 
         headerCharName.innerText = charName;
         headerCharId.innerText = `ID: #${charId}`;
-        headerCharPhoto.src = state.charImage;
+        if (headerCharPhoto) {
+          headerCharPhoto.onerror = function() {
+            handleImageError(this);
+          };
+          headerCharPhoto.src = state.charImage;
+        }
 
         if (role === "admin") {
           userBadge.innerText = "Chefão";

@@ -218,13 +218,15 @@ export async function db_checkPassword(enteredPassword) {
         const querySnapshot = await firebaseGetDocs(q);
         
         if (!querySnapshot.empty) {
-          const docData = querySnapshot.docs[0].data();
+          const doc = querySnapshot.docs[0];
+          const docData = doc.data();
           return {
             authenticated: true,
             role: docData.role,
             charId: docData.charId || "0",
             charName: docData.charName || "Desconhecido",
-            charImage: docData.charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png"
+            charImage: docData.charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png",
+            userDbId: doc.id
           };
         }
       }
@@ -243,7 +245,8 @@ export async function db_checkPassword(enteredPassword) {
       role: match.role,
       charId: match.charId || "0",
       charName: match.charName || "Desconhecido",
-      charImage: match.charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png"
+      charImage: match.charImage || "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png",
+      userDbId: match.id || ""
     };
   }
   return { authenticated: false, role: null };
@@ -447,7 +450,7 @@ export async function db_saveWeeklyGoal(icon, prize, value, targetQuantity, item
 // MÉTODOS DE METAS ENVIADAS (METAS)
 // ==========================================
 
-export async function db_addMeta(name, product, quantity, date, inBau, photo) {
+export async function db_addMeta(name, product, quantity, date, inBau, photo, charId = "", userDbId = "") {
   const metaData = {
     name: name.trim(),
     product: product.trim(),
@@ -455,6 +458,8 @@ export async function db_addMeta(name, product, quantity, date, inBau, photo) {
     date: date || new Date().toISOString().split("T")[0],
     inBau: inBau === true || inBau === "sim",
     photo: (photo || "").trim(),
+    charId: String(charId || "").trim(),
+    userDbId: String(userDbId || "").trim(),
     timestamp: Date.now()
   };
 
@@ -545,29 +550,102 @@ export async function db_clearAllMetas() {
 }
 
 export async function db_getRanking() {
-  const metas = await db_getMetas();
-  const rankingMap = {};
+  const [metas, users] = await Promise.all([
+    db_getMetas(),
+    db_getPasswords()
+  ]);
 
-  metas.forEach(meta => {
-    const key = meta.name.toLowerCase().trim();
-    if (!rankingMap[key]) {
-      rankingMap[key] = {
-        name: meta.name,
-        totalQuantity: 0,
-        metasCount: 0,
-        products: {}
-      };
+  const defaultAvatar = "https://i.postimg.cc/RZhxLGMZ/Chat-GPT-Image-30-de-ago-de-2026-18-59-31-png.png";
+
+  // 1. Mapeamento dos membros cadastrados por IDs e Nome Exato
+  const membersMap = {};
+  const charIdToUserId = {};
+  const exactNameToUserId = {};
+
+  users.forEach(u => {
+    const uniqueId = String(u.id || u.charId || u.charName || Math.random());
+    const cleanName = (u.charName || "").trim().toLowerCase();
+    const cleanCharId = String(u.charId || "").trim();
+
+    membersMap[uniqueId] = {
+      id: uniqueId,
+      charId: cleanCharId,
+      name: (u.charName || "").trim() || "Membro",
+      avatar: (u.charImage && u.charImage.trim()) ? u.charImage.trim() : defaultAvatar,
+      role: u.role || "member",
+      totalQuantity: 0,
+      metasCount: 0,
+      products: {}
+    };
+
+    if (cleanCharId) {
+      charIdToUserId[cleanCharId] = uniqueId;
     }
-    rankingMap[key].totalQuantity += meta.quantity;
-    rankingMap[key].metasCount += 1;
-    
-    if (!rankingMap[key].products[meta.product]) {
-      rankingMap[key].products[meta.product] = 0;
+    if (cleanName) {
+      exactNameToUserId[cleanName] = uniqueId;
     }
-    rankingMap[key].products[meta.product] += meta.quantity;
   });
 
-  return Object.values(rankingMap).sort((a, b) => b.totalQuantity - a.totalQuantity);
+  // 2. Processa as metas associando rigorosamente ao membro correspondente
+  metas.forEach(meta => {
+    const metaCharId = String(meta.charId || "").trim();
+    const metaUserDbId = String(meta.userDbId || "").trim();
+    const rawName = (meta.name || "").trim();
+    const cleanMetaName = rawName.toLowerCase();
+    const cleanDigits = rawName.replace(/\D/g, "");
+
+    let targetUserId = null;
+
+    // Prioridade 1: ID do banco de dados (userDbId)
+    if (metaUserDbId && membersMap[metaUserDbId]) {
+      targetUserId = metaUserDbId;
+    }
+    // Prioridade 2: ID de passaporte explícito (charId)
+    else if (metaCharId && charIdToUserId[metaCharId]) {
+      targetUserId = charIdToUserId[metaCharId];
+    }
+    // Prioridade 3: Correspondência exata pelo nome completo (sem substring)
+    else if (cleanMetaName && exactNameToUserId[cleanMetaName]) {
+      targetUserId = exactNameToUserId[cleanMetaName];
+    }
+    // Prioridade 4: Se o nome fornecido for apenas o passaporte (ex: "ID 102", "#102" ou "102")
+    else if (cleanDigits && charIdToUserId[cleanDigits] && (/^id:?\s*#?\d+$/i.test(rawName) || /^\d+$/.test(rawName))) {
+      targetUserId = charIdToUserId[cleanDigits];
+    }
+
+    const qty = parseInt(meta.quantity) || 0;
+    const prod = (meta.product || "Geral").trim();
+
+    if (targetUserId && membersMap[targetUserId]) {
+      const member = membersMap[targetUserId];
+      member.totalQuantity += qty;
+      member.metasCount += 1;
+      member.products[prod] = (member.products[prod] || 0) + qty;
+    } else {
+      // Se não pertencer a nenhum usuário cadastrado conhecido, agrupa com chave única de visitante
+      const guestKey = `guest_${cleanMetaName || "anonimo"}`;
+      if (!membersMap[guestKey]) {
+        membersMap[guestKey] = {
+          id: guestKey,
+          charId: cleanDigits || "",
+          name: rawName || "Membro",
+          avatar: defaultAvatar,
+          role: "member",
+          totalQuantity: 0,
+          metasCount: 0,
+          products: {}
+        };
+      }
+      const guest = membersMap[guestKey];
+      guest.totalQuantity += qty;
+      guest.metasCount += 1;
+      guest.products[prod] = (guest.products[prod] || 0) + qty;
+    }
+  });
+
+  // Retorna apenas membros que possuem progresso / metas enviadas, ordenados por totalQuantity
+  const activeMembers = Object.values(membersMap).filter(m => m.metasCount > 0 || m.totalQuantity > 0);
+  return activeMembers.sort((a, b) => b.totalQuantity - a.totalQuantity);
 }
 
 // ==========================================
