@@ -887,32 +887,57 @@ export async function db_getOrders() {
   return list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
 }
 
-export async function db_addOrder(faction, product, quantity, status, date) {
-  const data = {
-    faction: faction.trim(),
-    product: product.trim(),
-    quantity: parseInt(quantity) || 0,
-    status: status === "sim" || status === "pago" ? "pago" : "pendente",
-    date: date || new Date().toISOString().split("T")[0],
-    timestamp: Date.now()
-  };
+export async function db_addOrder(factionOrData, product, quantity, status, date) {
+  let orderData;
+
+  if (typeof factionOrData === "object" && factionOrData !== null) {
+    const d = factionOrData;
+    const items = Array.isArray(d.items) ? d.items : [];
+    const totalQty = d.totalQuantity || items.reduce((acc, i) => acc + (parseInt(i.quantity) || 0), 0) || (parseInt(d.quantity) || 0);
+    const totalVal = d.totalValue || items.reduce((acc, i) => acc + (parseInt(i.subtotal) || 0), 0) || 0;
+
+    orderData = {
+      faction: String(d.faction || "").trim(),
+      items: items,
+      totalValue: totalVal,
+      totalQuantity: totalQty,
+      product: d.product || items.map(i => `${i.product} (x${i.quantity})`).join(", "),
+      quantity: totalQty,
+      status: (d.status === "pago" || d.status === "sim") ? "pago" : (d.status === "entregue" ? "entregue" : "pendente"),
+      date: d.date || new Date().toISOString().split("T")[0],
+      timestamp: Date.now()
+    };
+  } else {
+    const qty = parseInt(quantity) || 0;
+    orderData = {
+      faction: String(factionOrData || "").trim(),
+      items: [{ product: String(product || "").trim(), quantity: qty, unitPrice: 0, subtotal: 0 }],
+      totalValue: 0,
+      totalQuantity: qty,
+      product: String(product || "").trim(),
+      quantity: qty,
+      status: status === "sim" || status === "pago" ? "pago" : (status === "entregue" ? "entregue" : "pendente"),
+      date: date || new Date().toISOString().split("T")[0],
+      timestamp: Date.now()
+    };
+  }
 
   if (isFirebaseConfigured) {
     try {
       await initFirebase();
       if (firestore) {
-        await firebaseAddDoc(firebaseCollection(firestore, "orders"), data);
+        await firebaseAddDoc(firebaseCollection(firestore, "orders"), orderData);
         return true;
       }
     } catch (error) {
-      console.error("Erro ao registrar pedido:", error);
+      console.error("Erro ao registrar pedido no Firebase:", error);
       throw error;
     }
   }
 
   const list = JSON.parse(localStorage.getItem("mafia_orders") || "[]");
-  data.id = "o_" + Date.now();
-  list.push(data);
+  orderData.id = "o_" + Date.now();
+  list.push(orderData);
   localStorage.setItem("mafia_orders", JSON.stringify(list));
   return true;
 }

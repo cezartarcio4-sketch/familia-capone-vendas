@@ -129,9 +129,23 @@ const btnCancelEditUser = document.getElementById("btn-cancel-edit-user");
 // Admin - Registrar Pedido
 const adminOrderForm = document.getElementById("admin-order-form");
 const adminOrderFac = document.getElementById("admin-order-fac");
-const adminOrderProd = document.getElementById("admin-order-prod");
-const adminOrderQty = document.getElementById("admin-order-qty");
 const adminOrderDate = document.getElementById("admin-order-date");
+const adminOrderStatusSelect = document.getElementById("admin-order-status-select");
+const adminOrderItemsContainer = document.getElementById("admin-order-items-container");
+const btnAddOrderItem = document.getElementById("btn-add-order-item");
+const adminOrderTotalPreview = document.getElementById("admin-order-total-preview");
+const orderItemsCountBadge = document.getElementById("order-items-count-badge");
+
+// Modal Recibo do Pedido Registrado com Soma Total
+const orderReceiptModal = document.getElementById("order-receipt-modal");
+const btnCloseReceiptModal = document.getElementById("btn-close-receipt-modal");
+const btnConfirmReceipt = document.getElementById("btn-confirm-receipt");
+const receiptFacName = document.getElementById("receipt-fac-name");
+const receiptDate = document.getElementById("receipt-date");
+const receiptStatusBadge = document.getElementById("receipt-status-badge");
+const receiptItemsTbody = document.getElementById("receipt-items-tbody");
+const receiptTotalItemsCount = document.getElementById("receipt-total-items-count");
+const receiptTotalPrice = document.getElementById("receipt-total-price");
 
 // Admin - Configuração de Meta Semanal
 const adminWeeklyGoalForm = document.getElementById("admin-weekly-goal-form");
@@ -338,6 +352,32 @@ function setupEventListeners() {
   adminPasswordForm.addEventListener("submit", handleAddPasswordSubmit);
   adminWeeklyGoalForm.addEventListener("submit", handleWeeklyGoalSubmit);
   adminOrderForm.addEventListener("submit", handleOrderSubmit);
+
+  if (btnAddOrderItem) {
+    btnAddOrderItem.addEventListener("click", () => {
+      addOrderItemRow();
+    });
+  }
+
+  if (btnCloseReceiptModal && orderReceiptModal) {
+    btnCloseReceiptModal.addEventListener("click", () => {
+      orderReceiptModal.classList.add("hidden");
+    });
+  }
+
+  if (btnConfirmReceipt && orderReceiptModal) {
+    btnConfirmReceipt.addEventListener("click", () => {
+      orderReceiptModal.classList.add("hidden");
+    });
+  }
+
+  if (orderReceiptModal) {
+    orderReceiptModal.addEventListener("click", (e) => {
+      if (e.target === orderReceiptModal) {
+        orderReceiptModal.classList.add("hidden");
+      }
+    });
+  }
 
   adminProductAddForm.addEventListener("submit", handleProductAddSubmit);
   adminMaterialAddForm.addEventListener("submit", handleMaterialAddSubmit);
@@ -754,14 +794,25 @@ async function handleWeeklyGoalSubmit(e) {
   }
 }
 
+function parsePriceNumber(val) {
+  if (!val && val !== 0) return 0;
+  if (typeof val === "number") return Math.round(val);
+  const digits = String(val).replace(/[^\d]/g, "");
+  return parseInt(digits, 10) || 0;
+}
+
 function formatPriceBRL(val) {
   if (!val && val !== 0) return "R$ 0";
+  if (typeof val === "number") {
+    return `R$ ${Math.round(val).toLocaleString("pt-BR")}`;
+  }
   let str = String(val).trim();
   if (/^r\$/i.test(str)) {
     str = str.replace(/^r\$\s*/i, "").trim();
   }
-  if (/^\d+$/.test(str)) {
-    str = Number(str).toLocaleString("pt-BR");
+  const num = parsePriceNumber(str);
+  if (num > 0 || str === "0") {
+    return `R$ ${num.toLocaleString("pt-BR")}`;
   }
   return `R$ ${str}`;
 }
@@ -817,6 +868,155 @@ function closePriceModal() {
   priceTableModal.classList.add("hidden");
 }
 
+// Cache de itens para o formulário de pedidos
+const orderCatalogCache = {
+  priceItems: [],
+  products: []
+};
+
+function buildProductOptionsHtml(selectedProd = "") {
+  let html = `<option value="" disabled ${!selectedProd ? "selected" : ""}>Selecione um produto</option>`;
+
+  if (orderCatalogCache.priceItems && orderCatalogCache.priceItems.length > 0) {
+    html += `<optgroup label="Tabela de Preços (Armas & Equipamentos)">`;
+    orderCatalogCache.priceItems.forEach(item => {
+      const pNum = parsePriceNumber(item.price);
+      const isSel = selectedProd && selectedProd.toLowerCase() === item.title.toLowerCase() ? "selected" : "";
+      html += `<option value="${item.title}" data-price="${pNum}" ${isSel}>${item.title} — ${formatPriceBRL(pNum)}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+
+  if (orderCatalogCache.products && orderCatalogCache.products.length > 0) {
+    const existingTitles = (orderCatalogCache.priceItems || []).map(p => (p.title || "").toLowerCase().trim());
+    const otherProducts = orderCatalogCache.products.filter(p => !existingTitles.includes((p.name || "").toLowerCase().trim()));
+    if (otherProducts.length > 0) {
+      html += `<optgroup label="Outros Produtos do Catálogo">`;
+      otherProducts.forEach(p => {
+        const isSel = selectedProd && selectedProd.toLowerCase() === p.name.toLowerCase() ? "selected" : "";
+        html += `<option value="${p.name}" data-price="0" ${isSel}>${p.name}</option>`;
+      });
+      html += `</optgroup>`;
+    }
+  }
+
+  return html;
+}
+
+function updateOrderTotals() {
+  if (!adminOrderItemsContainer) return;
+
+  const rows = adminOrderItemsContainer.querySelectorAll(".order-item-row");
+  let grandTotal = 0;
+  let totalItemsCount = 0;
+
+  rows.forEach(row => {
+    const selectEl = row.querySelector(".order-item-prod");
+    const qtyEl = row.querySelector(".order-item-qty");
+    const subtotalEl = row.querySelector(".order-item-subtotal");
+
+    const opt = selectEl ? selectEl.selectedOptions[0] : null;
+    const unitPrice = (opt && opt.getAttribute("data-price")) ? parseFloat(opt.getAttribute("data-price")) : 0;
+    const qty = parseInt(qtyEl ? qtyEl.value : 1) || 0;
+
+    const subtotal = unitPrice * qty;
+    grandTotal += subtotal;
+    totalItemsCount += qty;
+
+    if (subtotalEl) {
+      subtotalEl.innerText = formatPriceBRL(subtotal);
+      if (subtotal > 0) {
+        subtotalEl.className = "order-item-subtotal font-mono font-bold text-xs sm:text-sm text-mafia-greenNeon py-1";
+      } else {
+        subtotalEl.className = "order-item-subtotal font-mono font-bold text-xs sm:text-sm text-gray-400 py-1";
+      }
+    }
+  });
+
+  if (adminOrderTotalPreview) {
+    adminOrderTotalPreview.innerText = formatPriceBRL(grandTotal);
+  }
+
+  if (orderItemsCountBadge) {
+    orderItemsCountBadge.innerText = `${rows.length} ${rows.length === 1 ? 'item' : 'itens'}`;
+  }
+}
+
+function addOrderItemRow(selectedProd = "", initialQty = 1) {
+  if (!adminOrderItemsContainer) return;
+
+  const row = document.createElement("div");
+  row.className = "order-item-row bg-mafia-dark/90 p-2.5 rounded-lg border border-gray-800/80 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center text-xs animate-fade-in";
+
+  row.innerHTML = `
+    <div class="flex-1 min-w-0">
+      <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1 font-semibold">Produto</label>
+      <select class="order-item-prod mafia-input w-full px-2.5 py-1.5 text-xs" required>
+        ${buildProductOptionsHtml(selectedProd)}
+      </select>
+    </div>
+    <div class="w-full sm:w-24">
+      <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1 font-semibold">Quantidade</label>
+      <input type="number" min="1" value="${initialQty}" class="order-item-qty mafia-input w-full px-2.5 py-1.5 text-xs font-mono text-center" required>
+    </div>
+    <div class="w-full sm:w-32 text-left sm:text-right">
+      <label class="block text-[9px] uppercase tracking-wider text-gray-400 mb-1 font-semibold">Subtotal</label>
+      <div class="order-item-subtotal font-mono font-bold text-xs sm:text-sm text-gray-400 py-1">
+        R$ 0
+      </div>
+    </div>
+    <div class="flex justify-end sm:pt-4">
+      <button type="button" class="btn-remove-order-item text-gray-500 hover:text-red-400 p-1.5 transition" title="Remover Produto">
+        <i class="fa-regular fa-trash-can text-xs"></i>
+      </button>
+    </div>
+  `;
+
+  const selectEl = row.querySelector(".order-item-prod");
+  const qtyEl = row.querySelector(".order-item-qty");
+  const removeBtn = row.querySelector(".btn-remove-order-item");
+
+  selectEl.addEventListener("change", () => updateOrderTotals());
+  qtyEl.addEventListener("input", () => updateOrderTotals());
+  removeBtn.addEventListener("click", () => {
+    const totalRows = adminOrderItemsContainer.querySelectorAll(".order-item-row");
+    if (totalRows.length > 1) {
+      row.remove();
+      updateOrderTotals();
+    } else {
+      showToast("O pedido precisa conter pelo menos um produto.", "warning");
+    }
+  });
+
+  adminOrderItemsContainer.appendChild(row);
+  updateOrderTotals();
+}
+
+async function refreshOrderCatalogData() {
+  const [priceList, products] = await Promise.all([
+    db_getFarmInfo(),
+    db_getProducts()
+  ]);
+  orderCatalogCache.priceItems = priceList || [];
+  orderCatalogCache.products = products || [];
+
+  if (adminOrderItemsContainer) {
+    if (adminOrderItemsContainer.children.length === 0) {
+      addOrderItemRow();
+    } else {
+      const rows = adminOrderItemsContainer.querySelectorAll(".order-item-row");
+      rows.forEach(row => {
+        const select = row.querySelector(".order-item-prod");
+        const currentVal = select ? select.value : "";
+        if (select) {
+          select.innerHTML = buildProductOptionsHtml(currentVal);
+        }
+      });
+      updateOrderTotals();
+    }
+  }
+}
+
 async function syncCatalogData() {
   const products = await db_getProducts();
   const materials = await db_getMaterials();
@@ -831,10 +1031,7 @@ async function syncCatalogData() {
     metaProductGroupMaterials.insertAdjacentHTML("beforeend", `<option value="${m.name}">${m.name}</option>`);
   });
 
-  adminOrderProd.innerHTML = `<option value="" disabled selected>Selecione um produto</option>`;
-  products.forEach(p => {
-    adminOrderProd.insertAdjacentHTML("beforeend", `<option value="${p.name}">${p.name}</option>`);
-  });
+  await refreshOrderCatalogData();
 
   if (state.role === "admin") {
     adminProductsList.innerHTML = "";
@@ -1295,7 +1492,7 @@ async function renderOrders() {
   if (orders.length === 0) {
     ordersTableBody.innerHTML = `
       <tr>
-        <td colspan="4" class="py-6 text-center text-gray-500 italic text-xs">Nenhum pedido registrado no momento.</td>
+        <td colspan="5" class="py-6 text-center text-gray-500 italic text-xs">Nenhum pedido registrado no momento.</td>
       </tr>
     `;
     return;
@@ -1324,17 +1521,54 @@ async function renderOrders() {
       </button>
     `;
 
+    // Renderiza itens
+    let itemsHtml = "";
+    if (o.items && Array.isArray(o.items) && o.items.length > 0) {
+      itemsHtml = `
+        <div class="space-y-1">
+          ${o.items.map(item => `
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-semibold text-gray-200">${item.product}</span>
+              <span class="text-gray-400 font-mono text-[9px] bg-mafia-black/60 px-1.5 py-0.2 rounded border border-gray-800 font-bold">x${item.quantity}</span>
+              ${item.subtotal ? `<span class="text-[9px] text-gray-400 font-mono">(${formatPriceBRL(item.subtotal)})</span>` : ''}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    } else {
+      itemsHtml = `
+        <div class="flex items-center gap-1.5">
+          <span class="font-semibold text-gray-200">${o.product}</span>
+          <span class="text-gray-400 font-mono text-[9px] bg-mafia-black/60 px-1.5 py-0.2 rounded border border-gray-800 font-bold">(${o.quantity})</span>
+        </div>
+      `;
+    }
+
+    // Calcula valor total formatado
+    let totalValNumber = o.totalValue || 0;
+    if (!totalValNumber && o.items && Array.isArray(o.items)) {
+      totalValNumber = o.items.reduce((acc, i) => acc + (parseFloat(i.subtotal) || 0), 0);
+    }
+    const formattedTotal = totalValNumber > 0 
+      ? `<div class="inline-flex items-center gap-1 bg-green-950/40 border border-green-800/60 px-2 py-0.5 rounded shadow-sm whitespace-nowrap">
+           <i class="fa-solid fa-money-bill-wave text-mafia-greenLight text-[10px]"></i>
+           <span class="font-mono font-bold text-xs md:text-sm text-mafia-greenNeon">${formatPriceBRL(totalValNumber)}</span>
+         </div>`
+      : `<span class="text-gray-500 font-mono text-[11px]">-</span>`;
+
     const row = `
       <tr class="text-[10px] md:text-xs text-gray-300">
-        <td class="py-2 pl-2 font-bold text-white max-w-[80px] md:max-w-[150px] truncate" title="${o.faction}">${o.faction}</td>
-        <td class="py-2 text-gray-200">
-          <span class="font-medium">${o.product}</span>
-          <span class="text-gray-500 font-mono text-[9px] md:text-[10px] ml-1">(${o.quantity})</span>
+        <td class="py-2.5 pl-2 font-bold text-white max-w-[80px] md:max-w-[130px] truncate" title="${o.faction}">${o.faction}</td>
+        <td class="py-2.5 pr-2">
+          ${itemsHtml}
         </td>
-        <td class="py-2 text-center select-status-cell">
+        <td class="py-2.5 text-right pr-2">
+          ${formattedTotal}
+        </td>
+        <td class="py-2.5 text-center select-status-cell">
           ${selectStatus}
         </td>
-        <td class="py-2 text-center">
+        <td class="py-2.5 text-center">
           ${deleteBtn}
         </td>
       </tr>
@@ -1377,19 +1611,125 @@ async function renderOrders() {
 async function handleOrderSubmit(e) {
   e.preventDefault();
   const faction = adminOrderFac.value.trim();
-  const product = adminOrderProd.value;
-  const quantity = parseInt(adminOrderQty.value) || 0;
   const date = adminOrderDate.value;
-  const paidVal = document.querySelector('input[name="admin-order-paid"]:checked').value;
+  const status = adminOrderStatusSelect ? adminOrderStatusSelect.value : "pendente";
 
-  if (!faction || !product || quantity <= 0 || !date) return;
+  if (!faction || !date) {
+    showToast("Por favor, preencha a Família / Facção e a data do pedido.", "warning");
+    return;
+  }
+
+  const rows = adminOrderItemsContainer.querySelectorAll(".order-item-row");
+  if (rows.length === 0) {
+    showToast("Adicione pelo menos um produto ao pedido.", "warning");
+    return;
+  }
+
+  const items = [];
+  let totalOrderSum = 0;
+  let totalOrderQty = 0;
+
+  for (const row of rows) {
+    const selectEl = row.querySelector(".order-item-prod");
+    const qtyEl = row.querySelector(".order-item-qty");
+    const opt = selectEl ? selectEl.selectedOptions[0] : null;
+
+    if (!opt || !opt.value) {
+      showToast("Por favor, selecione o produto em todos os itens.", "warning");
+      if (selectEl) selectEl.focus();
+      return;
+    }
+
+    const qty = parseInt(qtyEl ? qtyEl.value : 0) || 0;
+    if (qty <= 0) {
+      showToast("A quantidade de cada produto deve ser maior que zero.", "warning");
+      if (qtyEl) qtyEl.focus();
+      return;
+    }
+
+    const unitPrice = parseFloat(opt.getAttribute("data-price")) || 0;
+    const subtotal = unitPrice * qty;
+
+    items.push({
+      product: opt.value,
+      quantity: qty,
+      unitPrice: unitPrice,
+      subtotal: subtotal
+    });
+
+    totalOrderSum += subtotal;
+    totalOrderQty += qty;
+  }
 
   try {
-    await db_addOrder(faction, product, quantity, paidVal, date);
+    await db_addOrder({
+      faction,
+      items,
+      totalValue: totalOrderSum,
+      totalQuantity: totalOrderQty,
+      status,
+      date
+    });
+
+    // Exibe o Recibo com Valor Total e Detalhamento
+    if (orderReceiptModal) {
+      if (receiptFacName) receiptFacName.innerText = faction;
+      if (receiptDate) {
+        let dateFormatted = date;
+        try {
+          const parts = date.split("-");
+          if (parts.length === 3) dateFormatted = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        } catch(e) {}
+        receiptDate.innerText = dateFormatted;
+      }
+
+      if (receiptStatusBadge) {
+        let statusLabel = "Pendente";
+        let statusBg = "bg-white/5 border-white/20 text-white";
+        if (status === "pago") {
+          statusLabel = "Pago";
+          statusBg = "bg-green-950 border-green-800 text-green-400";
+        } else if (status === "entregue") {
+          statusLabel = "Entregue";
+          statusBg = "bg-cyan-950 border-cyan-800 text-cyan-400";
+        }
+        receiptStatusBadge.innerText = statusLabel;
+        receiptStatusBadge.className = `font-bold uppercase text-[9px] px-2 py-0.5 rounded border ${statusBg}`;
+      }
+
+      if (receiptItemsTbody) {
+        receiptItemsTbody.innerHTML = items.map(item => `
+          <tr>
+            <td class="py-2 px-3 font-semibold text-white">${item.product}</td>
+            <td class="py-2 px-2 text-center font-mono text-gray-300 font-bold">${item.quantity}</td>
+            <td class="py-2 px-2 text-right font-mono text-gray-400">${formatPriceBRL(item.unitPrice)}</td>
+            <td class="py-2 px-3 text-right font-mono font-bold text-mafia-greenNeon">${formatPriceBRL(item.subtotal)}</td>
+          </tr>
+        `).join("");
+      }
+
+      if (receiptTotalItemsCount) {
+        receiptTotalItemsCount.innerText = `${totalOrderQty} ${totalOrderQty === 1 ? 'item' : 'itens'} no total (${items.length} ${items.length === 1 ? 'produto diferente' : 'produtos diferentes'})`;
+      }
+
+      if (receiptTotalPrice) {
+        receiptTotalPrice.innerText = formatPriceBRL(totalOrderSum);
+      }
+
+      orderReceiptModal.classList.remove("hidden");
+    }
+
+    // Resetar formulário mantendo 1 linha inicial limpa
     adminOrderForm.reset();
     adminOrderDate.value = new Date().toISOString().split("T")[0];
+    if (adminOrderItemsContainer) {
+      adminOrderItemsContainer.innerHTML = "";
+      addOrderItemRow();
+    }
+    updateOrderTotals();
+
     loadDashboardData();
-    showToast("Pedido registrado com sucesso!");
+    showToast(`Pedido registrado com sucesso! Total: ${formatPriceBRL(totalOrderSum)}`);
   } catch (err) {
     console.error(err);
     showToast("Erro ao registrar pedido.", "error");
