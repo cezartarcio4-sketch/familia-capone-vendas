@@ -1,6 +1,18 @@
 import { apiRequest } from "./api.js";
 import { escapeHtml, showToast, refreshIcons } from "./utils.js";
 import { loadGtaRoadGraph, computeGpsRoute } from "./gta-gps.js";
+import { getBlueCharacter3DSvg, renderActionMapToImage } from "./action-image.js";
+
+const NOTE_ICONS = [
+  { icon: "🎯", label: "Alvo" },
+  { icon: "👁️", label: "Vigia" },
+  { icon: "🚗", label: "Fuga" },
+  { icon: "⚠️", label: "Perigo" },
+  { icon: "🛡️", label: "Cobertura" },
+  { icon: "💣", label: "Explosivo" },
+  { icon: "📦", label: "Apoio" },
+  { icon: "📍", label: "Ponto" }
+];
 
 const TILE_BASE = "https://cdn.jsdelivr.net/gh/Trusted-Studios/mapStyles@main";
 
@@ -62,10 +74,17 @@ const state = {
   markersLayerGroup: null,
   teamsLayerGroup: null,
   banksLayerGroup: null,
+  notesLayerGroup: null,
+  barriersLayerGroup: null,
+  barrierPreviewLayerGroup: null,
+  barrierDraftStart: null,
+  lastComputedRouteLatLngs: [],
+  lastGeneratedImageDataUrl: "",
+  lastGeneratedImageUrl: "",
   showBanks: true,
   actionsList: [],
   currentAction: null,
-  tool: "navigate", // navigate | start | route | team
+  tool: "navigate", // navigate | start | route | team | note | barrier
   placingTeamId: null,
   modalMembersDraft: [],
   savingTimer: null,
@@ -213,8 +232,11 @@ function initLeafletMap() {
   });
 
   state.routeLayerGroup = L.layerGroup().addTo(state.map);
+  state.barriersLayerGroup = L.layerGroup().addTo(state.map);
+  state.barrierPreviewLayerGroup = L.layerGroup().addTo(state.map);
   state.banksLayerGroup = L.layerGroup().addTo(state.map);
   state.markersLayerGroup = L.layerGroup().addTo(state.map);
+  state.notesLayerGroup = L.layerGroup().addTo(state.map);
   state.teamsLayerGroup = L.layerGroup().addTo(state.map);
 
   applyMapStyle("satellite");
@@ -225,6 +247,9 @@ function initLeafletMap() {
     const coordEl = document.getElementById("gta-map-coords");
     if (coordEl && e.latlng) {
       coordEl.textContent = `X: ${Math.round(e.latlng.lng)}  Y: ${Math.round(e.latlng.lat)}`;
+    }
+    if (state.tool === "barrier" && state.barrierDraftStart && e.latlng) {
+      renderBarrierPreview(e.latlng.lng, e.latlng.lat);
     }
   });
 }
@@ -437,6 +462,10 @@ function applyMapStyle(styleKey) {
 function setTool(tool, teamId = null) {
   state.tool = tool;
   state.placingTeamId = tool === "team" ? teamId : null;
+  if (tool !== "barrier") {
+    state.barrierDraftStart = null;
+    state.barrierPreviewLayerGroup?.clearLayers();
+  }
 
   document.querySelectorAll("[data-map-tool]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.mapTool === tool);
@@ -455,6 +484,14 @@ function setTool(tool, teamId = null) {
       hintEl.classList.remove("hidden");
     } else if (tool === "route") {
       hintEl.textContent = "Clique nas ruas para adicionar pontos — o GPS traça automaticamente o caminho pelas vias do GTA V.";
+      hintEl.classList.remove("hidden");
+    } else if (tool === "note") {
+      hintEl.textContent = "Clique em qualquer local do mapa para adicionar uma Nota de Estratégia com ícone e balão escrito.";
+      hintEl.classList.remove("hidden");
+    } else if (tool === "barrier") {
+      hintEl.textContent = state.barrierDraftStart
+        ? "Agora clique no ponto final (outro lado da rua) para concluir o risco da Barreira."
+        : "Clique no ponto inicial na rua e depois no ponto final para riscar uma Barreira tática.";
       hintEl.classList.remove("hidden");
     } else if (tool === "team") {
       const team = state.currentAction?.teams?.find((t) => t.id === state.placingTeamId);
@@ -510,6 +547,45 @@ async function handleMapClick(e) {
     state.currentAction.waypoints = wps;
     await renderRouteAndWaypoints();
     scheduleSaveAction();
+    return;
+  }
+
+  if (state.tool === "note") {
+    openNoteModal(x, y, null);
+    return;
+  }
+
+  if (state.tool === "barrier") {
+    if (!state.barrierDraftStart) {
+      state.barrierDraftStart = { x, y };
+      renderBarrierPreview(x, y);
+      setTool("barrier");
+      showToast("Início da barreira marcado! Clique no ponto final do risco.", "info");
+      return;
+    }
+
+    const start = state.barrierDraftStart;
+    state.barrierDraftStart = null;
+    state.barrierPreviewLayerGroup?.clearLayers();
+
+    const barriers = state.currentAction.barriers || [];
+    if (barriers.length >= 40) {
+      showToast("Limite máximo de 40 barreiras atingido.", "warning");
+      return;
+    }
+    barriers.push({
+      id: `bar-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      x1: start.x,
+      y1: start.y,
+      x2: x,
+      y2: y,
+      label: ""
+    });
+    state.currentAction.barriers = barriers;
+    renderBarriers();
+    scheduleSaveAction();
+    setTool("barrier");
+    showToast("Barreira riscada no mapa!", "success");
     return;
   }
 
@@ -676,6 +752,7 @@ async function renderRouteAndWaypoints() {
   if (routePoints.length >= 2) {
     try {
       const { latLngs, totalDistanceM } = await computeGpsRoute(routePoints);
+      state.lastComputedRouteLatLngs = latLngs || [];
       act.routeDistanceM = totalDistanceM;
       if (distEl) distEl.textContent = formatDistance(totalDistanceM);
 
@@ -724,6 +801,7 @@ async function renderRouteAndWaypoints() {
       showToast("Não foi possível traçar a rota nas ruas.", "error");
     }
   } else {
+    state.lastComputedRouteLatLngs = [];
     act.routeDistanceM = 0;
     if (distEl) distEl.textContent = "0 m";
   }
@@ -742,14 +820,17 @@ function renderTeamMarkers() {
     const icon = L.divIcon({
       className: "gta-team-marker",
       html: `
-        <div class="gta-pin-team" style="--team-color:${escapeHtml(team.color || "#DC2626")}">
-          <span class="team-dot" style="background:${escapeHtml(team.color || "#DC2626")}"></span>
-          <span class="team-name">${escapeHtml(team.name)}</span>
-          <span class="team-count">${memberCount}</span>
+        <div class="gta-pin-team-3d">
+          <div class="gta-team-name-tag">
+            <span class="team-dot" style="background:${escapeHtml(team.color || "#38BDF8")}"></span>
+            <span class="team-name">${escapeHtml(team.name)}</span>
+            ${memberCount > 0 ? `<span class="team-count">${memberCount}</span>` : ""}
+          </div>
+          <div class="gta-char-3d-wrap">${getBlueCharacter3DSvg(`t${team.id}`)}</div>
         </div>
       `,
-      iconSize: [140, 30],
-      iconAnchor: [70, 15]
+      iconSize: [160, 80],
+      iconAnchor: [80, 74]
     });
 
     const marker = L.marker([team.posY, team.posX], {
@@ -799,6 +880,330 @@ function renderTeamMarkers() {
   }
 }
 
+function renderNotesMarkers() {
+  if (!state.map || !window.L || !state.currentAction || !state.notesLayerGroup) return;
+  const L = window.L;
+  state.notesLayerGroup.clearLayers();
+
+  const notes = state.currentAction.notes || [];
+  notes.forEach((note, idx) => {
+    const icon = L.divIcon({
+      className: "gta-note-marker",
+      html: `
+        <div class="gta-pin-note">
+          <span class="gta-note-icon-circle">${escapeHtml(note.icon || "🎯")}</span>
+          <span class="gta-note-balloon">${escapeHtml(note.text)}</span>
+        </div>
+      `,
+      iconSize: [240, 32],
+      iconAnchor: [15, 16]
+    });
+
+    const marker = L.marker([note.y, note.x], {
+      icon,
+      draggable: true,
+      zIndexOffset: 650 + idx
+    }).addTo(state.notesLayerGroup);
+
+    marker.bindPopup(`
+      <div class="gta-popup">
+        <div class="gta-popup-title">${escapeHtml(note.icon || "🎯")} Nota de Estratégia</div>
+        <div class="text-xs text-amber-200 mt-1 font-semibold">${escapeHtml(note.text)}</div>
+        <div class="gta-popup-meta mt-1">FiveM: ${formatFiveMCoords(note.x, note.y)}</div>
+        <button type="button" class="gta-bank-btn-dest w-full mt-2" data-copy-note="${note.id}">Copiar Posição FiveM</button>
+        <div class="flex gap-1.5 mt-1.5">
+          <button type="button" class="gta-bank-btn-sec flex-1" data-edit-note="${note.id}">Editar</button>
+          <button type="button" class="gta-popup-btn-del flex-1 !mt-0" data-del-note="${note.id}">Remover</button>
+        </div>
+      </div>
+    `);
+
+    marker.on("click", () => {
+      if (state.tool !== "navigate") return;
+      copyFiveMPosition(note.x, note.y, `Nota (${note.text.slice(0, 26)})`);
+    });
+
+    marker.on("popupopen", () => {
+      document.querySelector(`[data-copy-note="${note.id}"]`)?.addEventListener("click", () => {
+        copyFiveMPosition(note.x, note.y, `Nota (${note.text.slice(0, 26)})`);
+      });
+      document.querySelector(`[data-edit-note="${note.id}"]`)?.addEventListener("click", () => {
+        state.map.closePopup();
+        openNoteModal(note.x, note.y, note);
+      });
+      document.querySelector(`[data-del-note="${note.id}"]`)?.addEventListener("click", () => {
+        state.currentAction.notes = (state.currentAction.notes || []).filter((n) => n.id !== note.id);
+        state.map.closePopup();
+        renderNotesMarkers();
+        scheduleSaveAction();
+        showToast("Nota removida do mapa.", "info");
+      });
+    });
+
+    marker.on("dragend", (ev) => {
+      const pos = ev.target.getLatLng();
+      note.x = Number(pos.lng.toFixed(2));
+      note.y = Number(pos.lat.toFixed(2));
+      renderNotesMarkers();
+      scheduleSaveAction();
+    });
+  });
+}
+
+function renderBarrierPreview(curX, curY) {
+  if (!state.map || !window.L || !state.barrierPreviewLayerGroup || !state.barrierDraftStart) return;
+  const L = window.L;
+  state.barrierPreviewLayerGroup.clearLayers();
+
+  const s = state.barrierDraftStart;
+  L.circleMarker([s.y, s.x], {
+    radius: 6,
+    color: "#060608",
+    weight: 2,
+    fillColor: "#FACC15",
+    fillOpacity: 1
+  }).addTo(state.barrierPreviewLayerGroup);
+
+  L.polyline([[s.y, s.x], [curY, curX]], {
+    color: "#FACC15",
+    weight: 5,
+    opacity: 0.9,
+    dashArray: "8 8",
+    interactive: false
+  }).addTo(state.barrierPreviewLayerGroup);
+}
+
+function renderBarriers() {
+  if (!state.map || !window.L || !state.currentAction || !state.barriersLayerGroup) return;
+  const L = window.L;
+  state.barriersLayerGroup.clearLayers();
+
+  const barriers = state.currentAction.barriers || [];
+  barriers.forEach((b, idx) => {
+    const pts = [[b.y1, b.x1], [b.y2, b.x2]];
+    const midX = Number(((b.x1 + b.x2) / 2).toFixed(2));
+    const midY = Number(((b.y1 + b.y2) / 2).toFixed(2));
+
+    const casing = L.polyline(pts, {
+      color: "#060608",
+      weight: 13,
+      opacity: 0.9,
+      lineCap: "round"
+    }).addTo(state.barriersLayerGroup);
+
+    const redLine = L.polyline(pts, {
+      color: "#DC2626",
+      weight: 7.5,
+      opacity: 0.98,
+      lineCap: "round"
+    }).addTo(state.barriersLayerGroup);
+
+    const hazardLine = L.polyline(pts, {
+      color: "#FACC15",
+      weight: 5,
+      opacity: 0.98,
+      dashArray: "9 9",
+      lineCap: "butt"
+    }).addTo(state.barriersLayerGroup);
+
+    for (const [py, px] of pts) {
+      L.circleMarker([py, px], {
+        radius: 5,
+        color: "#060608",
+        weight: 2,
+        fillColor: "#FACC15",
+        fillOpacity: 1
+      }).addTo(state.barriersLayerGroup);
+    }
+
+    const labelText = b.label ? `🚧 ${b.label}` : `🚧 BARREIRA ${idx + 1}`;
+    const badgeIcon = L.divIcon({
+      className: "gta-barrier-badge-marker",
+      html: `<div class="gta-barrier-badge">${escapeHtml(labelText)}</div>`,
+      iconSize: [110, 22],
+      iconAnchor: [55, 11]
+    });
+
+    const badgeMarker = L.marker([midY, midX], {
+      icon: badgeIcon,
+      zIndexOffset: 560
+    }).addTo(state.barriersLayerGroup);
+
+    const popupHtml = `
+      <div class="gta-popup">
+        <div class="gta-popup-title">${escapeHtml(labelText)}</div>
+        <div class="gta-popup-meta">Centro FiveM: ${formatFiveMCoords(midX, midY)}</div>
+        <button type="button" class="gta-bank-btn-dest w-full mt-2" data-copy-bar="${b.id}">Copiar Posição FiveM</button>
+        <button type="button" class="gta-popup-btn-del" data-del-bar="${b.id}">Remover barreira</button>
+      </div>
+    `;
+
+    badgeMarker.bindPopup(popupHtml);
+
+    const bindBarrierActions = () => {
+      document.querySelector(`[data-copy-bar="${b.id}"]`)?.addEventListener("click", () => {
+        copyFiveMPosition(midX, midY, labelText);
+      });
+      document.querySelector(`[data-del-bar="${b.id}"]`)?.addEventListener("click", () => {
+        state.currentAction.barriers = (state.currentAction.barriers || []).filter((item) => item.id !== b.id);
+        state.map.closePopup();
+        renderBarriers();
+        scheduleSaveAction();
+        showToast("Barreira removida.", "info");
+      });
+    };
+
+    badgeMarker.on("click", () => {
+      if (state.tool !== "navigate") return;
+      copyFiveMPosition(midX, midY, labelText);
+    });
+    badgeMarker.on("popupopen", bindBarrierActions);
+
+    const onLineClick = (ev) => {
+      if (state.tool !== "navigate") return;
+      L.DomEvent.stopPropagation(ev);
+      copyFiveMPosition(midX, midY, labelText);
+      badgeMarker.openPopup();
+    };
+    casing.on("click", onLineClick);
+    redLine.on("click", onLineClick);
+    hazardLine.on("click", onLineClick);
+  });
+}
+
+function renderNoteIconPicker() {
+  const wrap = document.getElementById("map-note-icon-picker");
+  const hiddenInput = document.getElementById("map-note-icon");
+  if (!wrap || !hiddenInput) return;
+
+  const selected = hiddenInput.value || "🎯";
+  wrap.innerHTML = NOTE_ICONS.map(
+    (item) => `
+      <button type="button" data-pick-note-icon="${item.icon}" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl border text-xs transition cursor-pointer ${
+        selected === item.icon
+          ? "bg-amber-500/20 border-amber-400 text-white"
+          : "bg-nexa-bg/80 border-white/10 text-zinc-400 hover:border-white/25"
+      }">
+        <span class="text-lg leading-none">${item.icon}</span>
+        <span class="text-[10px] font-semibold">${item.label}</span>
+      </button>
+    `
+  ).join("");
+
+  wrap.querySelectorAll("[data-pick-note-icon]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      hiddenInput.value = btn.dataset.pickNoteIcon;
+      renderNoteIconPicker();
+    });
+  });
+}
+
+function openNoteModal(x, y, existingNote = null) {
+  const modal = document.getElementById("map-note-modal");
+  if (!modal) return;
+
+  document.getElementById("map-note-edit-id").value = existingNote ? existingNote.id : "";
+  document.getElementById("map-note-x").value = String(x);
+  document.getElementById("map-note-y").value = String(y);
+  document.getElementById("map-note-icon").value = existingNote ? existingNote.icon || "🎯" : "🎯";
+  document.getElementById("map-note-text").value = existingNote ? existingNote.text || "" : "";
+
+  renderNoteIconPicker();
+  modal.classList.remove("hidden");
+  document.getElementById("map-note-text")?.focus();
+  refreshIcons();
+}
+
+async function finalizeAndGenerateActionImage() {
+  if (!state.currentAction || !state.map) {
+    showToast("Selecione uma Ação primeiro.", "warning");
+    return;
+  }
+
+  const btn = document.getElementById("btn-finalize-action");
+  const originalHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Gerando...</span>`;
+  }
+
+  try {
+    state.map.closePopup();
+
+    // Garante que alterações pendentes sejam salvas antes de gerar a imagem final
+    if (state.savingTimer) {
+      clearTimeout(state.savingTimer);
+      state.savingTimer = null;
+      await apiRequest(`/api/actions/${state.currentAction.id}`, {
+        method: "PUT",
+        body: {
+          title: state.currentAction.title,
+          description: state.currentAction.description,
+          mapStyle: state.currentAction.mapStyle,
+          routeColor: state.currentAction.routeColor,
+          startX: state.currentAction.startX,
+          startY: state.currentAction.startY,
+          waypoints: state.currentAction.waypoints,
+          notes: state.currentAction.notes || [],
+          barriers: state.currentAction.barriers || [],
+          routeDistanceM: state.currentAction.routeDistanceM
+        }
+      });
+    }
+
+    const { dataUrl } = await renderActionMapToImage({
+      action: state.currentAction,
+      map: state.map,
+      routeLatLngs: state.lastComputedRouteLatLngs || [],
+      vibeBanks: VIBE_BANKS,
+      showBanks: state.showBanks
+    });
+
+    const uploaded = await apiRequest(`/api/actions/${state.currentAction.id}/map-image`, {
+      method: "PUT",
+      body: { imageDataUrl: dataUrl }
+    });
+
+    const directUrl = uploaded?.imagePath
+      ? `${window.location.origin}${uploaded.imagePath}`
+      : uploaded?.imageUrl || "";
+
+    state.lastGeneratedImageDataUrl = dataUrl;
+    state.lastGeneratedImageUrl = directUrl;
+    if (uploaded?.shareToken) {
+      state.currentAction.shareToken = uploaded.shareToken;
+    }
+
+    const imgEl = document.getElementById("action-rendered-img");
+    const urlInput = document.getElementById("action-image-url");
+    const openLink = document.getElementById("action-image-open");
+    if (imgEl) imgEl.src = dataUrl;
+    if (urlInput) urlInput.value = directUrl;
+    if (openLink) openLink.href = directUrl;
+
+    document.getElementById("action-image-modal")?.classList.remove("hidden");
+    refreshIcons();
+
+    if (directUrl) {
+      const copied = await copyTextClipboard(directUrl);
+      if (copied) {
+        showToast("Plano tático finalizado! Link direto (.png) copiado para o FiveM.", "success");
+      } else {
+        showToast("Plano tático gerado! Copie o link .png abaixo.", "success");
+      }
+    }
+  } catch (err) {
+    console.error("Erro ao gerar imagem da ação:", err);
+    showToast(err?.message || "Não foi possível gerar a imagem do plano tático.", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+      refreshIcons();
+    }
+  }
+}
+
 function scheduleSaveAction() {
   if (!state.currentAction) return;
   if (state.savingTimer) clearTimeout(state.savingTimer);
@@ -817,6 +1222,8 @@ function scheduleSaveAction() {
           startX: act.startX,
           startY: act.startY,
           waypoints: act.waypoints,
+          notes: act.notes || [],
+          barriers: act.barriers || [],
           routeDistanceM: act.routeDistanceM
         }
       });
@@ -1005,6 +1412,8 @@ async function selectActionById(actionId) {
     renderTeamsPanel();
     await renderRouteAndWaypoints();
     renderTeamMarkers();
+    renderNotesMarkers();
+    renderBarriers();
     setSaveStatus("Salvo", "saved");
 
     // Se já tem ponto de saída, centraliza nele suavemente
@@ -1217,6 +1626,75 @@ export function initActions() {
   document.getElementById("action-select")?.addEventListener("change", (e) => {
     const id = Number(e.target.value);
     if (id) selectActionById(id);
+  });
+
+  // Botão Finalizar e Gerar Imagem (.PNG) com link direto
+  document.getElementById("btn-finalize-action")?.addEventListener("click", () => {
+    finalizeAndGenerateActionImage();
+  });
+
+  // Botões dentro do modal da imagem gerada
+  const copyGeneratedActionUrl = async () => {
+    const url = state.lastGeneratedImageUrl || document.getElementById("action-image-url")?.value || "";
+    if (!url) return;
+    const ok = await copyTextClipboard(url);
+    if (ok) {
+      showToast("Link direto da imagem (.png) copiado! Cole no FiveM ou Discord.", "success");
+    } else {
+      const inp = document.getElementById("action-image-url");
+      inp?.focus();
+      inp?.select();
+    }
+  };
+  document.getElementById("btn-action-copy-png-link")?.addEventListener("click", copyGeneratedActionUrl);
+  document.getElementById("btn-copy-action-url-inline")?.addEventListener("click", copyGeneratedActionUrl);
+
+  document.getElementById("btn-action-download-png")?.addEventListener("click", () => {
+    if (!state.lastGeneratedImageDataUrl) return;
+    const safeTitle = String(state.currentAction?.title || "acao").replace(/[^0-9a-zA-Z_-]/g, "_").slice(0, 40);
+    const a = document.createElement("a");
+    a.href = state.lastGeneratedImageDataUrl;
+    a.download = `Plano_Tatico_${safeTitle}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast("Imagem do plano tático salva!", "success");
+  });
+
+  // Salvar Nota de Estratégia no mapa
+  document.getElementById("map-note-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!state.currentAction) return;
+
+    const editId = document.getElementById("map-note-edit-id").value.trim();
+    const x = Number(document.getElementById("map-note-x").value);
+    const y = Number(document.getElementById("map-note-y").value);
+    const icon = document.getElementById("map-note-icon").value || "🎯";
+    const text = document.getElementById("map-note-text").value.trim();
+    if (!text) return;
+
+    const notes = state.currentAction.notes || [];
+    if (editId) {
+      const existing = notes.find((n) => n.id === editId);
+      if (existing) {
+        existing.icon = icon;
+        existing.text = text;
+      }
+    } else {
+      notes.push({
+        id: `note-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        x,
+        y,
+        icon,
+        text
+      });
+    }
+    state.currentAction.notes = notes;
+    document.getElementById("map-note-modal")?.classList.add("hidden");
+    renderNotesMarkers();
+    scheduleSaveAction();
+    setTool("navigate");
+    showToast(editId ? "Nota atualizada!" : "Nota de estratégia adicionada ao mapa!", "success");
   });
 
   // Botão Nova Ação

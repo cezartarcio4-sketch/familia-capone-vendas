@@ -1,3 +1,4 @@
+const crypto = require("node:crypto");
 const express = require("express");
 const { queryOne, queryAll, execute, insertAndGetId, nowIso, logAudit } = require("../db");
 const { requireAuth } = require("../auth");
@@ -5,6 +6,58 @@ const { requireAuth } = require("../auth");
 const router = express.Router();
 
 const ALLOWED_STYLES = new Set(["satellite", "atlas", "grid"]);
+
+function getBaseUrl(req) {
+  const host = req.get("host");
+  const proto = req.headers["x-forwarded-proto"] || req.protocol || "https";
+  return host ? `${String(proto).split(",")[0].trim()}://${host}` : "";
+}
+
+function generateActionShareToken(actionId) {
+  return `acao-${actionId}-${crypto.randomBytes(4).toString("hex")}`;
+}
+
+function sanitizeNotes(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 40)
+    .map((n, idx) => {
+      const x = Number(n?.x);
+      const y = Number(n?.y);
+      const text = String(n?.text || "").trim().slice(0, 120);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !text) return null;
+      return {
+        id: String(n?.id || `note-${Date.now()}-${idx}`).slice(0, 40),
+        x: Number(x.toFixed(2)),
+        y: Number(y.toFixed(2)),
+        icon: String(n?.icon || "🎯").trim().slice(0, 8),
+        text
+      };
+    })
+    .filter(Boolean);
+}
+
+function sanitizeBarriers(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .slice(0, 40)
+    .map((b, idx) => {
+      const x1 = Number(b?.x1);
+      const y1 = Number(b?.y1);
+      const x2 = Number(b?.x2);
+      const y2 = Number(b?.y2);
+      if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2)) return null;
+      return {
+        id: String(b?.id || `bar-${Date.now()}-${idx}`).slice(0, 40),
+        x1: Number(x1.toFixed(2)),
+        y1: Number(y1.toFixed(2)),
+        x2: Number(x2.toFixed(2)),
+        y2: Number(y2.toFixed(2)),
+        label: String(b?.label || "").trim().slice(0, 50)
+      };
+    })
+    .filter(Boolean);
+}
 
 function sanitizeNumberOrNull(v) {
   if (v === null || v === undefined || v === "") return null;
@@ -73,7 +126,10 @@ function serializeAction(row, teams = []) {
     startX: row.start_x !== null && row.start_x !== undefined ? Number(row.start_x) : null,
     startY: row.start_y !== null && row.start_y !== undefined ? Number(row.start_y) : null,
     waypoints: JSON.parse(row.waypoints_json || "[]"),
+    notes: JSON.parse(row.notes_json || "[]"),
+    barriers: JSON.parse(row.barriers_json || "[]"),
     routeDistanceM: Number(row.route_distance_m || 0),
+    shareToken: row.share_token || "",
     createdBy: row.created_by ? Number(row.created_by) : null,
     createdByName: row.created_by_name || "",
     createdAt: row.created_at,
@@ -152,8 +208,8 @@ router.post("/", requireAuth, async (req, res, next) => {
     const id = await insertAndGetId(
       `INSERT INTO tactical_actions (
         title, description, map_style, route_color, start_x, start_y,
-        waypoints_json, route_distance_m, created_by, created_by_name, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        waypoints_json, notes_json, barriers_json, route_distance_m, created_by, created_by_name, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         title,
         description,
@@ -162,6 +218,8 @@ router.post("/", requireAuth, async (req, res, next) => {
         sanitizeNumberOrNull(req.body.startX),
         sanitizeNumberOrNull(req.body.startY),
         JSON.stringify(sanitizeWaypoints(req.body.waypoints)),
+        JSON.stringify(sanitizeNotes(req.body.notes)),
+        JSON.stringify(sanitizeBarriers(req.body.barriers)),
         Math.max(0, parseInt(req.body.routeDistanceM, 10) || 0),
         req.user.id,
         req.user.fullName,
@@ -205,6 +263,12 @@ router.put("/:id", requireAuth, async (req, res, next) => {
     const waypointsJson = req.body.waypoints === undefined
       ? existing.waypoints_json
       : JSON.stringify(sanitizeWaypoints(req.body.waypoints));
+    const notesJson = req.body.notes === undefined
+      ? (existing.notes_json || "[]")
+      : JSON.stringify(sanitizeNotes(req.body.notes));
+    const barriersJson = req.body.barriers === undefined
+      ? (existing.barriers_json || "[]")
+      : JSON.stringify(sanitizeBarriers(req.body.barriers));
     const routeDistanceM = req.body.routeDistanceM === undefined
       ? Number(existing.route_distance_m || 0)
       : Math.max(0, parseInt(req.body.routeDistanceM, 10) || 0);
@@ -216,9 +280,10 @@ router.put("/:id", requireAuth, async (req, res, next) => {
     await execute(
       `UPDATE tactical_actions
        SET title = ?, description = ?, map_style = ?, route_color = ?,
-           start_x = ?, start_y = ?, waypoints_json = ?, route_distance_m = ?, updated_at = ?
+           start_x = ?, start_y = ?, waypoints_json = ?, notes_json = ?, barriers_json = ?,
+           route_distance_m = ?, updated_at = ?
        WHERE id = ?`,
-      [title, description, mapStyle, routeColor, startX, startY, waypointsJson, routeDistanceM, nowIso(), id]
+      [title, description, mapStyle, routeColor, startX, startY, waypointsJson, notesJson, barriersJson, routeDistanceM, nowIso(), id]
     );
 
     const action = await getFullAction(id);
@@ -346,4 +411,82 @@ router.delete("/:id/teams/:teamId", requireAuth, async (req, res, next) => {
   }
 });
 
+// Salvar imagem PNG do plano tático da ação no domínio (/img/acao/:token.png)
+router.put("/:id/map-image", requireAuth, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "ID de ação inválido." });
+    }
+
+    const existing = await queryOne(`SELECT id, title, share_token FROM tactical_actions WHERE id = ?`, [id]);
+    if (!existing) {
+      return res.status(404).json({ error: "Ação não encontrada." });
+    }
+
+    const rawDataUrl = String(req.body?.imageDataUrl || "").trim();
+    const prefix = "data:image/png;base64,";
+    if (!rawDataUrl.startsWith(prefix)) {
+      return res.status(400).json({ error: "Formato inválido. Envie a imagem em PNG base64." });
+    }
+
+    const b64 = rawDataUrl.slice(prefix.length).replace(/\s+/g, "");
+    const buf = Buffer.from(b64, "base64");
+    const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    if (buf.length < 32 || buf.length > 4.5 * 1024 * 1024 || !buf.subarray(0, 8).equals(PNG_SIG)) {
+      return res.status(400).json({ error: "Imagem PNG inválida ou muito grande (máx. 4.5 MB)." });
+    }
+
+    let shareToken = String(existing.share_token || "").trim();
+    if (!shareToken) {
+      shareToken = generateActionShareToken(id);
+    }
+
+    await execute(
+      `UPDATE tactical_actions SET share_token = ?, map_image_base64 = ?, updated_at = ? WHERE id = ?`,
+      [shareToken, b64, nowIso(), id]
+    );
+
+    const imagePath = `/img/acao/${encodeURIComponent(shareToken)}.png`;
+    const baseUrl = getBaseUrl(req);
+    return res.json({
+      ok: true,
+      shareToken,
+      imagePath,
+      imageUrl: baseUrl ? `${baseUrl}${imagePath}` : imagePath
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+async function getPublicActionImageByToken(token) {
+  const clean = String(token || "").trim();
+  if (!clean) return null;
+
+  const row = await queryOne(
+    `SELECT id, title, share_token, map_image_base64
+     FROM tactical_actions
+     WHERE share_token = ?`,
+    [clean]
+  );
+  if (!row) return null;
+
+  let b64 = String(row.map_image_base64 || "").trim();
+  if (!b64) return null;
+  if (b64.startsWith("data:image/png;base64,")) {
+    b64 = b64.slice("data:image/png;base64,".length);
+  }
+
+  const buffer = Buffer.from(b64, "base64");
+  if (buffer.length < 32) return null;
+
+  return {
+    buffer,
+    title: row.title || "acao",
+    shareToken: row.share_token || clean
+  };
+}
+
 module.exports = router;
+module.exports.getPublicActionImageByToken = getPublicActionImageByToken;

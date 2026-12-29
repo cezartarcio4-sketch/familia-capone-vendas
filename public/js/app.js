@@ -134,7 +134,7 @@ function bindGlobalModals() {
     });
   });
 
-  ["order-modal", "order-detail-modal", "cancel-order-modal", "product-modal", "member-modal", "reset-pass-modal", "new-action-modal", "team-modal"].forEach((id) => {
+  ["order-modal", "order-detail-modal", "cancel-order-modal", "product-modal", "member-modal", "reset-pass-modal", "new-action-modal", "team-modal", "map-note-modal", "action-image-modal"].forEach((id) => {
     const el = document.getElementById(id);
     el?.addEventListener("click", (e) => {
       if (e.target === el) el.classList.add("hidden");

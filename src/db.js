@@ -250,7 +250,11 @@ async function setupPostgresSchema() {
       start_x DOUBLE PRECISION,
       start_y DOUBLE PRECISION,
       waypoints_json TEXT NOT NULL DEFAULT '[]',
+      notes_json TEXT NOT NULL DEFAULT '[]',
+      barriers_json TEXT NOT NULL DEFAULT '[]',
       route_distance_m INTEGER NOT NULL DEFAULT 0,
+      share_token TEXT UNIQUE,
+      map_image_base64 TEXT DEFAULT '',
       created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
       created_by_name TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
@@ -290,6 +294,10 @@ async function setupPostgresSchema() {
     ALTER TABLE order_items ALTER COLUMN subtotal_cents TYPE BIGINT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS extra_discount_percent INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS receipt_image_base64 TEXT DEFAULT '';
+    ALTER TABLE tactical_actions ADD COLUMN IF NOT EXISTS notes_json TEXT NOT NULL DEFAULT '[]';
+    ALTER TABLE tactical_actions ADD COLUMN IF NOT EXISTS barriers_json TEXT NOT NULL DEFAULT '[]';
+    ALTER TABLE tactical_actions ADD COLUMN IF NOT EXISTS share_token TEXT;
+    ALTER TABLE tactical_actions ADD COLUMN IF NOT EXISTS map_image_base64 TEXT DEFAULT '';
   `);
 }
 
@@ -399,7 +407,11 @@ function setupSqliteSchema() {
       start_x REAL,
       start_y REAL,
       waypoints_json TEXT NOT NULL DEFAULT '[]',
+      notes_json TEXT NOT NULL DEFAULT '[]',
+      barriers_json TEXT NOT NULL DEFAULT '[]',
       route_distance_m INTEGER NOT NULL DEFAULT 0,
+      share_token TEXT UNIQUE,
+      map_image_base64 TEXT DEFAULT '',
       created_by INTEGER,
       created_by_name TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
@@ -459,6 +471,19 @@ function setupSqliteSchema() {
     const num = String(row.order_number || row.id).replace(/[^0-9]/g, "") || String(row.id);
     updateToken.run(`${num}-${crypto.randomBytes(4).toString("hex")}`, row.id);
   }
+
+  // Migrações idempotentes para tactical_actions (notas, barreiras e imagem PNG)
+  const existingActionCols = new Set(db.prepare(`PRAGMA table_info(tactical_actions)`).all().map((c) => c.name));
+  const actionMigrations = [
+    ["notes_json", "ALTER TABLE tactical_actions ADD COLUMN notes_json TEXT NOT NULL DEFAULT '[]'"],
+    ["barriers_json", "ALTER TABLE tactical_actions ADD COLUMN barriers_json TEXT NOT NULL DEFAULT '[]'"],
+    ["share_token", "ALTER TABLE tactical_actions ADD COLUMN share_token TEXT"],
+    ["map_image_base64", "ALTER TABLE tactical_actions ADD COLUMN map_image_base64 TEXT DEFAULT ''"]
+  ];
+  for (const [col, sql] of actionMigrations) {
+    if (!existingActionCols.has(col)) db.exec(sql);
+  }
+  db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_tactical_actions_share_token ON tactical_actions(share_token)`);
 }
 
 async function ensureRoles() {

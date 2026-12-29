@@ -27,7 +27,7 @@ app.use((_req, res, next) => {
   next();
 });
 
-app.use(express.json({ limit: "3mb" }));
+app.use(express.json({ limit: "6mb" }));
 app.use(cookieParser());
 
 // Garante inicialização do schema SQLite/PostgreSQL antes de qualquer rota /api
@@ -89,6 +89,32 @@ app.get("/api/brand-logo", async (_req, res) => {
     return res.send(cachedLogoBuffer);
   } catch (_) {
     return res.status(502).end();
+  }
+});
+
+// Imagem PNG direta do plano tático da Ação no domínio (sem HTML, ex.: /img/acao/acao-1-xxxx.png)
+app.get("/img/acao/:filename", async (req, res, next) => {
+  try {
+    await ensureReady();
+    const rawName = String(req.params.filename || "").trim();
+    if (!rawName.toLowerCase().endsWith(".png")) {
+      return res.status(404).type("text/plain").send("Imagem não encontrada.");
+    }
+    const token = rawName.slice(0, -4);
+    const result = await actionsRoutes.getPublicActionImageByToken(token);
+    if (!result) {
+      return res.status(404).type("text/plain").send("Imagem da ação ainda não gerada ou indisponível.");
+    }
+
+    const safeTitle = String(result.title).replace(/[^0-9a-zA-Z_-]/g, "_").slice(0, 40) || "acao";
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Content-Disposition", `inline; filename="acao-${safeTitle}.png"`);
+    res.setHeader("Cache-Control", "public, max-age=60, must-revalidate");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    return res.send(result.buffer);
+  } catch (err) {
+    return next(err);
   }
 });
 
