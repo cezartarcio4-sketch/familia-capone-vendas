@@ -125,7 +125,8 @@ function renderOrdersList() {
         currentUser &&
         (currentUser.role === "ADMIN" || currentUser.id === o.sellerId);
 
-      const canCancel = o.status !== "CANCELADO" && currentUser && currentUser.role === "ADMIN";
+      const isAdmin = Boolean(currentUser && currentUser.role === "ADMIN");
+      const canCancel = o.status !== "CANCELADO" && isAdmin;
       const dateDisplay = formatDateTimeBR(o.approvedAt || o.updatedAt || o.createdAt);
 
       const itemsLines = (o.items || [])
@@ -224,7 +225,7 @@ function renderOrdersList() {
                 : ""
             }
             ${
-              canCancel && o.status !== "RASCUNHO"
+              isAdmin && o.status !== "RASCUNHO"
                 ? `
                   <button type="button" data-action="delete-order" data-id="${o.id}" class="nexa-btn-danger px-3 py-2 text-xs font-semibold ${o.status === "CANCELADO" ? "ml-auto" : ""}" title="Apagar venda sem notificar no Discord">
                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
