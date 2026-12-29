@@ -216,7 +216,8 @@ async function setupPostgresSchema() {
       updated_at TEXT NOT NULL,
       approved_at TEXT,
       canceled_at TEXT,
-      cancel_reason TEXT DEFAULT ''
+      cancel_reason TEXT DEFAULT '',
+      receipt_image_base64 TEXT DEFAULT ''
     );
 
     CREATE TABLE IF NOT EXISTS order_items (
@@ -288,6 +289,7 @@ async function setupPostgresSchema() {
     ALTER TABLE order_items ALTER COLUMN unit_price_cents_snapshot TYPE BIGINT;
     ALTER TABLE order_items ALTER COLUMN subtotal_cents TYPE BIGINT;
     ALTER TABLE orders ADD COLUMN IF NOT EXISTS extra_discount_percent INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS receipt_image_base64 TEXT DEFAULT '';
   `);
 }
 
@@ -359,6 +361,7 @@ function setupSqliteSchema() {
       approved_at TEXT,
       canceled_at TEXT,
       cancel_reason TEXT DEFAULT '',
+      receipt_image_base64 TEXT DEFAULT '',
       FOREIGN KEY (seller_id) REFERENCES users(id),
       FOREIGN KEY (paid_confirmed_by) REFERENCES users(id) ON DELETE SET NULL
     );
@@ -439,7 +442,8 @@ function setupSqliteSchema() {
     ["paid_at", "ALTER TABLE orders ADD COLUMN paid_at TEXT"],
     ["paid_confirmed_by", "ALTER TABLE orders ADD COLUMN paid_confirmed_by INTEGER"],
     ["paid_confirmed_by_name", "ALTER TABLE orders ADD COLUMN paid_confirmed_by_name TEXT DEFAULT ''"],
-    ["share_token", "ALTER TABLE orders ADD COLUMN share_token TEXT"]
+    ["share_token", "ALTER TABLE orders ADD COLUMN share_token TEXT"],
+    ["receipt_image_base64", "ALTER TABLE orders ADD COLUMN receipt_image_base64 TEXT DEFAULT ''"]
   ];
   for (const [col, sql] of migrations) {
     if (!existingCols.has(col)) db.exec(sql);

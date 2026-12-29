@@ -8,7 +8,7 @@ import {
   showToast,
   refreshIcons
 } from "./utils.js";
-import { openReceiptModal } from "./receipt.js";
+import { openReceiptModal, syncReceiptImageToServer } from "./receipt.js";
 
 let onConfirmedCb = null;
 let onInspectOrderCb = null;
@@ -153,6 +153,9 @@ function renderPendingList(orders) {
         btn.disabled = true;
         try {
           const data = await apiRequest(`/api/orders/${id}/confirm-payment`, { method: "POST" });
+          if (data?.order) {
+            syncReceiptImageToServer(data.order).catch(() => {});
+          }
           showToast(
             `Entrega e pagamento de ${data.order.orderNumber} confirmados! Venda lançada no Dashboard.`,
             "success"

@@ -92,6 +92,32 @@ app.get("/api/brand-logo", async (_req, res) => {
   }
 });
 
+// Imagem PNG direta do comprovante no domínio (sem HTML, ex.: /img/000001-xxxx.png)
+app.get("/img/:filename", async (req, res, next) => {
+  try {
+    await ensureReady();
+    const rawName = String(req.params.filename || "").trim();
+    if (!rawName.toLowerCase().endsWith(".png")) {
+      return res.status(404).type("text/plain").send("Imagem não encontrada.");
+    }
+    const token = rawName.slice(0, -4);
+    const result = await ordersRoutes.getPublicReceiptImageByToken(token);
+    if (!result) {
+      return res.status(404).type("text/plain").send("Comprovante em imagem ainda não gerado ou indisponível.");
+    }
+
+    const safeNum = String(result.orderNumber).replace(/[^0-9a-zA-Z_-]/g, "") || "comprovante";
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("Content-Disposition", `inline; filename="comprovante-${safeNum}.png"`);
+    res.setHeader("Cache-Control", "public, max-age=60, must-revalidate");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    return res.send(result.buffer);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // Endpoint público do comprovante compartilhado (não expõe rascunhos nem dados internos)
 app.get("/api/public/comprovante/:token", async (req, res, next) => {
   try {

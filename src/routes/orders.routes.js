@@ -751,6 +751,94 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
   }
 });
 
+router.put("/:id/receipt-image", requireAuth, async (req, res, next) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "ID de pedido inválido." });
+    }
+
+    const existing = await queryOne(`SELECT id, order_number, share_token, status FROM orders WHERE id = ?`, [id]);
+    if (!existing) {
+      return res.status(404).json({ error: "Pedido não encontrado." });
+    }
+    if (existing.status === "RASCUNHO") {
+      return res.status(409).json({ error: "Rascunhos não possuem comprovante público." });
+    }
+
+    const rawDataUrl = String(req.body?.imageDataUrl || "").trim();
+    const prefix = "data:image/png;base64,";
+    if (!rawDataUrl.startsWith(prefix)) {
+      return res.status(400).json({ error: "Formato de imagem inválido. Envie um PNG em base64." });
+    }
+
+    const b64 = rawDataUrl.slice(prefix.length).replace(/\s+/g, "");
+    const buf = Buffer.from(b64, "base64");
+    const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+    if (buf.length < 32 || buf.length > 2 * 1024 * 1024 || !buf.subarray(0, 8).equals(PNG_SIG)) {
+      return res.status(400).json({ error: "Arquivo PNG inválido ou maior que 2 MB." });
+    }
+
+    let shareToken = String(existing.share_token || "").trim();
+    if (!shareToken) {
+      shareToken = generateShareToken(existing.order_number || id);
+      await execute(`UPDATE orders SET share_token = ?, receipt_image_base64 = ?, updated_at = ? WHERE id = ?`, [
+        shareToken,
+        b64,
+        nowIso(),
+        id
+      ]);
+    } else {
+      await execute(`UPDATE orders SET receipt_image_base64 = ?, updated_at = ? WHERE id = ?`, [
+        b64,
+        nowIso(),
+        id
+      ]);
+    }
+
+    const imagePath = `/img/${encodeURIComponent(shareToken)}.png`;
+    const baseUrl = getBaseUrl(req);
+    return res.json({
+      ok: true,
+      shareToken,
+      imagePath,
+      imageUrl: baseUrl ? `${baseUrl}${imagePath}` : imagePath
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+async function getPublicReceiptImageByToken(token) {
+  const clean = String(token || "").trim();
+  if (!clean) return null;
+
+  const row = await queryOne(
+    `SELECT order_number, share_token, status, receipt_image_base64
+     FROM orders
+     WHERE share_token = ?`,
+    [clean]
+  );
+
+  if (!row || row.status === "RASCUNHO") return null;
+
+  let b64 = String(row.receipt_image_base64 || "").trim();
+  if (!b64) return null;
+  if (b64.startsWith("data:image/png;base64,")) {
+    b64 = b64.slice("data:image/png;base64,".length);
+  }
+
+  const buffer = Buffer.from(b64, "base64");
+  if (buffer.length < 32) return null;
+
+  return {
+    buffer,
+    orderNumber: row.order_number || "pedido",
+    shareToken: row.share_token || clean
+  };
+}
+
 async function getPublicReceiptByToken(token) {
   const clean = String(token || "").trim();
   if (!clean) return null;
@@ -790,3 +878,4 @@ async function getPublicReceiptByToken(token) {
 
 module.exports = router;
 module.exports.getPublicReceiptByToken = getPublicReceiptByToken;
+module.exports.getPublicReceiptImageByToken = getPublicReceiptImageByToken;

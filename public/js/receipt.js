@@ -1,15 +1,23 @@
+import { apiRequest } from "./api.js";
 import { showToast, refreshIcons } from "./utils.js";
 import { renderReceiptToImage } from "./receipt-image.js";
 
 let currentReceiptOrder = null;
 let currentReceiptBlob = null;
 let currentReceiptDataUrl = "";
+let currentDirectImageUrl = "";
+let uploadPromise = null;
 let currentOnViewOrder = null;
 let animationTimer = null;
 
 function getReceiptShareUrl(order) {
   const token = order.shareToken || String(order.orderNumber || order.id).replace(/[^0-9a-zA-Z_-]/g, "");
   return `${window.location.origin}/comprovante/${encodeURIComponent(token)}`;
+}
+
+function getDirectImageUrl(order) {
+  const token = order.shareToken || String(order.orderNumber || order.id).replace(/[^0-9a-zA-Z_-]/g, "");
+  return `${window.location.origin}/img/${encodeURIComponent(token)}.png`;
 }
 
 async function copyTextSafe(text) {
@@ -48,46 +56,100 @@ function triggerImageDownload(order, dataUrl) {
   a.remove();
 }
 
-async function copyReceiptImage() {
-  if (!currentReceiptBlob || !currentReceiptOrder) {
-    showToast("Aguarde a imagem do comprovante terminar de gerar.", "warning");
-    return;
-  }
-
-  try {
-    if (navigator.clipboard && typeof window.ClipboardItem === "function") {
-      const item = new window.ClipboardItem({ "image/png": currentReceiptBlob });
-      await navigator.clipboard.write([item]);
-      showToast("Imagem do comprovante copiada! Agora é só colar (Ctrl+V) no FiveM ou Discord.", "success");
-      return;
-    }
-  } catch (err) {
-    console.warn("Clipboard de imagem indisponível, baixando PNG:", err);
-  }
-
-  // Fallback para navegadores móveis sem suporte a ClipboardItem de imagem
-  triggerImageDownload(currentReceiptOrder, currentReceiptDataUrl);
-  showToast("Seu navegador não permite copiar imagem direto — o PNG foi salvo para você enviar!", "info");
-}
-
-async function shareReceiptLink(order) {
-  const shareUrl = getReceiptShareUrl(order);
+function showShareBox(url, titleText) {
   const shareBox = document.getElementById("receipt-share-box");
+  const titleEl = document.getElementById("receipt-share-title");
   const urlInput = document.getElementById("receipt-share-url");
   const openLink = document.getElementById("receipt-share-open");
 
-  if (urlInput) urlInput.value = shareUrl;
-  if (openLink) openLink.href = shareUrl;
+  if (titleEl && titleText) titleEl.textContent = titleText;
+  if (urlInput) urlInput.value = url;
+  if (openLink) openLink.href = url;
   if (shareBox) {
     shareBox.classList.remove("hidden");
     refreshIcons();
   }
+}
+
+export async function syncReceiptImageToServer(order, preRenderedDataUrl = "") {
+  if (!order || !order.id || order.status === "RASCUNHO") return "";
+
+  let dataUrl = preRenderedDataUrl;
+  if (!dataUrl) {
+    const rendered = await renderReceiptToImage(order);
+    dataUrl = rendered.dataUrl;
+  }
+
+  const res = await apiRequest(`/api/orders/${order.id}/receipt-image`, {
+    method: "PUT",
+    body: { imageDataUrl: dataUrl }
+  });
+
+  if (res?.shareToken) {
+    order.shareToken = res.shareToken;
+  }
+  if (res?.imagePath) {
+    return `${window.location.origin}${res.imagePath}`;
+  }
+  return res?.imageUrl || getDirectImageUrl(order);
+}
+
+async function copyDirectReceiptImageUrl() {
+  if (!currentReceiptOrder || !currentReceiptDataUrl) {
+    showToast("Aguarde a imagem do comprovante terminar de gerar.", "warning");
+    return;
+  }
+
+  const btn = document.getElementById("btn-receipt-copy-image");
+  const originalHtml = btn ? btn.innerHTML : "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>GERANDO LINK .PNG...</span>`;
+  }
+
+  try {
+    let directUrl = currentDirectImageUrl;
+    if (!directUrl && uploadPromise) {
+      directUrl = await uploadPromise;
+    }
+    if (!directUrl) {
+      directUrl = await syncReceiptImageToServer(currentReceiptOrder, currentReceiptDataUrl);
+      currentDirectImageUrl = directUrl;
+    }
+
+    const copied = await copyTextSafe(directUrl);
+    showShareBox(directUrl, "Link direto da imagem (.png) copiado!");
+
+    if (copied) {
+      showToast("Link direto da imagem (.png) copiado! Cole no FiveM ou Discord.", "success");
+    } else {
+      showToast("Link .png gerado abaixo! Copie o endereço exibido.", "info");
+      const urlInput = document.getElementById("receipt-share-url");
+      urlInput?.focus();
+      urlInput?.select();
+    }
+  } catch (err) {
+    console.error("Erro ao hospedar imagem PNG do comprovante:", err);
+    showToast(err?.message || "Erro ao gerar URL direta da imagem.", "error");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+      refreshIcons();
+    }
+  }
+}
+
+async function shareReceiptLink(order) {
+  const shareUrl = getReceiptShareUrl(order);
+  showShareBox(shareUrl, "Link /comprovante copiado!");
 
   const copied = await copyTextSafe(shareUrl);
   if (copied) {
     showToast("Link /comprovante copiado!", "success");
   } else {
     showToast("Link gerado abaixo!", "info");
+    const urlInput = document.getElementById("receipt-share-url");
     urlInput?.focus();
     urlInput?.select();
   }
@@ -95,7 +157,7 @@ async function shareReceiptLink(order) {
 
 export function initReceiptControls() {
   document.getElementById("btn-receipt-copy-image")?.addEventListener("click", () => {
-    copyReceiptImage();
+    copyDirectReceiptImageUrl();
   });
 
   document.getElementById("btn-receipt-download-image")?.addEventListener("click", () => {
@@ -131,6 +193,8 @@ export async function openReceiptModal(order, { animate = true, onViewOrder = nu
   currentOnViewOrder = onViewOrder;
   currentReceiptBlob = null;
   currentReceiptDataUrl = "";
+  currentDirectImageUrl = "";
+  uploadPromise = null;
 
   const modal = document.getElementById("receipt-modal");
   const imgWrap = document.getElementById("receipt-image-wrap");
@@ -160,6 +224,17 @@ export async function openReceiptModal(order, { animate = true, onViewOrder = nu
     currentReceiptBlob = blob;
     currentReceiptDataUrl = dataUrl;
     imgEl.src = dataUrl;
+
+    // Já hospeda a imagem PNG no domínio em segundo plano durante a animação da impressora
+    uploadPromise = syncReceiptImageToServer(order, dataUrl)
+      .then((url) => {
+        currentDirectImageUrl = url;
+        return url;
+      })
+      .catch((err) => {
+        console.warn("Falha no pré-envio da imagem PNG:", err);
+        return "";
+      });
   } catch (err) {
     console.error("Erro ao gerar imagem do comprovante:", err);
     showToast("Não foi possível gerar a imagem do comprovante.", "error");

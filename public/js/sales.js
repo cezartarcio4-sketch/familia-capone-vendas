@@ -10,7 +10,7 @@ import {
   showToast,
   refreshIcons
 } from "./utils.js";
-import { openReceiptModal } from "./receipt.js";
+import { openReceiptModal, syncReceiptImageToServer } from "./receipt.js";
 
 let currentUser = null;
 let activeProducts = [];
@@ -640,6 +640,9 @@ async function handleCancelOrderSubmit(e) {
       method: "POST",
       body: { reason }
     });
+    if (data?.order) {
+      syncReceiptImageToServer(data.order).catch(() => {});
+    }
     document.getElementById("cancel-order-modal").classList.add("hidden");
     showToast(`Pedido ${data.order.orderNumber} cancelado e auditado.`, "warning");
     if (typeof onDataChangedCb === "function") await onDataChangedCb();

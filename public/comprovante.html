@@ -38,7 +38,7 @@
 
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" id="btn-public-copy-img" class="nexa-btn-primary py-2.5 text-xs font-bold">
-          <span>Copiar Imagem</span>
+          <span>Copiar Link .PNG</span>
         </button>
         <button type="button" id="btn-public-download-img" class="nexa-btn-secondary py-2.5 text-xs font-semibold">
           <span>Baixar PNG</span>
@@ -54,6 +54,7 @@
     let renderedBlob = null;
     let renderedDataUrl = "";
     let currentOrderNum = "pedido";
+    let currentShareToken = "";
 
     function showFeedback(msg) {
       const fb = document.getElementById("public-feedback");
@@ -82,6 +83,7 @@
 
         document.title = `Comprovante ${receipt.orderNumber} — Família Capone`;
         currentOrderNum = String(receipt.orderNumber || "pedido").replace(/[^0-9a-zA-Z_-]/g, "");
+        currentShareToken = String(receipt.shareToken || token).trim();
 
         const { blob, dataUrl } = await renderReceiptToImage(receipt);
         renderedBlob = blob;
@@ -97,6 +99,18 @@
     }
 
     document.getElementById("btn-public-copy-img")?.addEventListener("click", async () => {
+      const directPngUrl = currentShareToken
+        ? `${window.location.origin}/img/${encodeURIComponent(currentShareToken)}.png`
+        : "";
+      if (directPngUrl) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(directPngUrl);
+            showFeedback(`Link .png copiado: ${directPngUrl}`);
+            return;
+          }
+        } catch (_) {}
+      }
       if (!renderedBlob) return;
       try {
         if (navigator.clipboard && typeof window.ClipboardItem === "function") {
