@@ -3,7 +3,7 @@ import { getGreeting, renderAvatarHtml, showToast, refreshIcons } from "./utils.
 import { initReceiptControls } from "./receipt.js";
 import { initDashboard, loadDashboard } from "./dashboard.js";
 import { initSales, loadOrders, openOrderFormModal, openOrderDetailModal, setSalesUser } from "./sales.js";
-import { initRegistro, loadRegistro, updatePendingBadges } from "./registro.js";
+import { initRegistro, loadRegistro, setRegistroUser, updatePendingBadges } from "./registro.js";
 import { initActions, loadActionsView } from "./actions.js";
 import { initAdmin, loadAdminSection, setAdminCurrentUser } from "./admin.js";
 
@@ -28,6 +28,7 @@ function showAuthMode(mode) {
 function applyUserSession(user) {
   state.user = user;
   setSalesUser(user);
+  setRegistroUser(user);
   setAdminCurrentUser(user);
 
   const isAdmin = user.role === "ADMIN";

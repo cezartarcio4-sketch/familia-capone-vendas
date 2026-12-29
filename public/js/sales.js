@@ -216,9 +216,19 @@ function renderOrdersList() {
             ${
               canCancel && o.status === "APROVADO"
                 ? `
-                  <button type="button" data-action="cancel" data-id="${o.id}" class="nexa-btn-danger px-3 py-2 text-xs font-semibold ml-auto">
+                  <button type="button" data-action="cancel" data-id="${o.id}" class="nexa-btn-secondary px-3 py-2 text-xs font-semibold ml-auto text-rose-300 border-rose-500/30 hover:bg-rose-500/15">
                     <i data-lucide="ban" class="w-3.5 h-3.5"></i>
-                    <span>Cancelar Pedido</span>
+                    <span>Cancelar</span>
+                  </button>
+                `
+                : ""
+            }
+            ${
+              canCancel && o.status !== "RASCUNHO"
+                ? `
+                  <button type="button" data-action="delete-order" data-id="${o.id}" class="nexa-btn-danger px-3 py-2 text-xs font-semibold ${o.status === "CANCELADO" ? "ml-auto" : ""}" title="Apagar venda sem notificar no Discord">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Apagar</span>
                   </button>
                 `
                 : ""
@@ -246,6 +256,8 @@ function renderOrdersList() {
         approveDraftDirectly(id);
       } else if (action === "delete-draft") {
         deleteDraftOrder(order);
+      } else if (action === "delete-order") {
+        deleteOrderPermanently(order);
       } else if (action === "cancel") {
         openCancelOrderModal(order);
       }
@@ -621,6 +633,25 @@ async function deleteDraftOrder(order) {
   }
 }
 
+async function deleteOrderPermanently(order) {
+  if (
+    !window.confirm(
+      `Deseja apagar a venda ${order.orderNumber} (${order.factionName})?\n\nEla será removida do histórico e do painel sem enviar notificação no Discord.`
+    )
+  ) {
+    return false;
+  }
+  try {
+    await apiRequest(`/api/orders/${order.id}`, { method: "DELETE" });
+    showToast(`Venda ${order.orderNumber} apagada com sucesso.`, "info");
+    if (typeof onDataChangedCb === "function") await onDataChangedCb();
+    return true;
+  } catch (err) {
+    showToast(err.message || "Erro ao apagar venda.", "error");
+    return false;
+  }
+}
+
 function openCancelOrderModal(order) {
   document.getElementById("cancel-order-id").value = String(order.id);
   document.getElementById("cancel-order-reason").value = "";
@@ -757,6 +788,17 @@ export async function openOrderDetailModal(orderId) {
           : ""
       }
 
+      ${
+        currentUser && currentUser.role === "ADMIN"
+          ? `
+            <button type="button" id="detail-delete-order-btn" class="nexa-btn-danger w-full py-2.5 text-xs font-semibold">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Apagar Venda (sem notificar Discord)</span>
+            </button>
+          `
+          : ""
+      }
+
       <div>
         <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Histórico de Auditoria</h4>
         <div class="rounded-xl bg-nexa-bg/60 border border-white/[0.06] px-3.5 py-1">
@@ -768,6 +810,13 @@ export async function openOrderDetailModal(orderId) {
     document.getElementById("detail-open-receipt-btn")?.addEventListener("click", () => {
       modal.classList.add("hidden");
       openReceiptModal(order, { animate: false, onViewOrder: openOrderDetailModal });
+    });
+
+    document.getElementById("detail-delete-order-btn")?.addEventListener("click", async () => {
+      const deleted = await deleteOrderPermanently(order);
+      if (deleted) {
+        modal.classList.add("hidden");
+      }
     });
 
     modal.classList.remove("hidden");

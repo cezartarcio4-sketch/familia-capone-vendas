@@ -10,9 +10,14 @@ import {
 } from "./utils.js";
 import { openReceiptModal, syncReceiptImageToServer } from "./receipt.js";
 
+let currentUser = null;
 let onConfirmedCb = null;
 let onInspectOrderCb = null;
 let pendingOrdersCache = [];
+
+export function setRegistroUser(user) {
+  currentUser = user;
+}
 
 export function updatePendingBadges(count) {
   const num = Number(count || 0);
@@ -136,6 +141,16 @@ function renderPendingList(orders) {
               <i data-lucide="eye" class="w-3.5 h-3.5"></i>
               <span>Detalhes</span>
             </button>
+            ${
+              currentUser && currentUser.role === "ADMIN"
+                ? `
+                  <button type="button" data-reg-action="delete" data-id="${o.id}" class="nexa-btn-danger px-3 py-2.5 text-xs font-semibold" title="Apagar venda sem notificar Discord">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span>Apagar</span>
+                  </button>
+                `
+                : ""
+            }
           </div>
         </article>
       `;
@@ -173,6 +188,27 @@ function renderPendingList(orders) {
         openReceiptModal(order, { animate: false, onViewOrder: onInspectOrderCb });
       } else if (action === "detail") {
         if (typeof onInspectOrderCb === "function") onInspectOrderCb(id);
+      } else if (action === "delete") {
+        if (
+          !window.confirm(
+            `Deseja apagar a venda ${order.orderNumber} (${order.factionName})?\n\nEla será removida do sistema sem enviar notificação no Discord.`
+          )
+        ) {
+          return;
+        }
+        btn.disabled = true;
+        try {
+          await apiRequest(`/api/orders/${id}`, { method: "DELETE" });
+          showToast(`Venda ${order.orderNumber} apagada com sucesso.`, "info");
+          if (typeof onConfirmedCb === "function") {
+            await onConfirmedCb();
+          } else {
+            await loadRegistro();
+          }
+        } catch (err) {
+          showToast(err.message || "Não foi possível apagar a venda.", "error");
+          btn.disabled = false;
+        }
       }
     });
   });

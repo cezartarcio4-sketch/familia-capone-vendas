@@ -723,15 +723,21 @@ router.post("/:id/cancel", requireAuth, requireAdmin, async (req, res, next) => 
 router.delete("/:id", requireAuth, async (req, res, next) => {
   try {
     const id = parseInt(req.params.id, 10);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: "ID de pedido inválido." });
+    }
+
     const existing = await queryOne(`SELECT * FROM orders WHERE id = ?`, [id]);
     if (!existing) {
       return res.status(404).json({ error: "Pedido não encontrado." });
     }
-    if (existing.status !== "RASCUNHO") {
-      return res.status(409).json({ error: "Pedidos aprovados ou cancelados não podem ser excluídos do histórico." });
-    }
-    if (req.user.role !== "ADMIN" && Number(existing.seller_id) !== req.user.id) {
-      return res.status(403).json({ error: "Você só pode excluir seus próprios rascunhos." });
+
+    if (existing.status === "RASCUNHO") {
+      if (req.user.role !== "ADMIN" && Number(existing.seller_id) !== req.user.id) {
+        return res.status(403).json({ error: "Você só pode excluir seus próprios rascunhos." });
+      }
+    } else if (req.user.role !== "ADMIN") {
+      return res.status(403).json({ error: "Apenas administradores podem apagar vendas registradas." });
     }
 
     await execute(`DELETE FROM orders WHERE id = ?`, [id]);
@@ -739,12 +745,18 @@ router.delete("/:id", requireAuth, async (req, res, next) => {
     await logAudit({
       entityType: "ORDER",
       entityId: id,
-      action: "DRAFT_DELETED",
+      action: existing.status === "RASCUNHO" ? "DRAFT_DELETED" : "ORDER_DELETED",
       actorUserId: req.user.id,
       actorName: req.user.fullName,
-      details: { orderNumber: existing.order_number, factionName: existing.faction_name }
+      details: {
+        orderNumber: existing.order_number,
+        previousStatus: existing.status,
+        factionName: existing.faction_name,
+        totalCents: Number(existing.total_cents || 0)
+      }
     });
 
+    // Não envia webhook no Discord — apenas apaga do banco
     return res.json({ ok: true });
   } catch (err) {
     return next(err);
