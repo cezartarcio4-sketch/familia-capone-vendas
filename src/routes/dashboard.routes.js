@@ -115,20 +115,14 @@ router.get("/dashboard", requireAuth, async (req, res, next) => {
       queryAll(
         `SELECT
           oi.product_name_snapshot AS name,
-          SUM(oi.quantity) AS total_quantity,
-          SUM(
-            CASE
-              WHEN o.discount_percent > 0 THEN ROUND(oi.subtotal_cents * (100 - o.discount_percent) / 100.0)
-              ELSE oi.subtotal_cents
-            END
-          ) AS total_revenue_cents,
-          COUNT(DISTINCT oi.order_id) AS orders_count
+          oi.quantity,
+          oi.subtotal_cents,
+          oi.order_id,
+          o.discount_percent
          FROM order_items oi
          JOIN orders o ON o.id = oi.order_id
          WHERE o.status = 'APROVADO' AND o.is_paid = 1
-           AND COALESCE(o.paid_at, o.approved_at) >= ? AND COALESCE(o.paid_at, o.approved_at) <= ?
-         GROUP BY oi.product_name_snapshot
-         ORDER BY total_quantity DESC, total_revenue_cents DESC`,
+           AND COALESCE(o.paid_at, o.approved_at) >= ? AND COALESCE(o.paid_at, o.approved_at) <= ?`,
         [startIso, endIso]
       )
     ]);
@@ -137,14 +131,36 @@ router.get("/dashboard", requireAuth, async (req, res, next) => {
     const totalSalesCount = approvedOrders.length;
     const averageTicketCents = totalSalesCount > 0 ? Math.round(totalRevenueCents / totalSalesCount) : 0;
 
-    const totalUnitsSold = productRankingRows.reduce((acc, r) => acc + Number(r.total_quantity || 0), 0);
-    const productRanking = productRankingRows.map((r) => ({
+    // Agrupa ranking de produtos em JS (evita overflow de inteiros e diferenças entre SQLite/PostgreSQL)
+    const rankingMap = new Map();
+    for (const row of productRankingRows) {
+      const name = row.name;
+      const qty = Number(row.quantity || 0);
+      const subCents = Number(row.subtotal_cents || 0);
+      const discPct = Number(row.discount_percent || 0);
+      const effectiveCents = discPct > 0 ? Math.round((subCents * (100 - discPct)) / 100) : subCents;
+
+      if (!rankingMap.has(name)) {
+        rankingMap.set(name, { name, quantity: 0, revenueCents: 0, orderIds: new Set() });
+      }
+      const entry = rankingMap.get(name);
+      entry.quantity += qty;
+      entry.revenueCents += effectiveCents;
+      entry.orderIds.add(Number(row.order_id));
+    }
+
+    const rankingArray = Array.from(rankingMap.values()).sort(
+      (a, b) => b.quantity - a.quantity || b.revenueCents - a.revenueCents
+    );
+
+    const totalUnitsSold = rankingArray.reduce((acc, r) => acc + r.quantity, 0);
+    const productRanking = rankingArray.map((r) => ({
       name: r.name,
-      quantity: Number(r.total_quantity || 0),
-      revenueCents: Number(r.total_revenue_cents || 0),
-      revenue: Number(r.total_revenue_cents || 0) / 100,
-      ordersCount: Number(r.orders_count || 0),
-      sharePercent: totalUnitsSold > 0 ? Math.round((Number(r.total_quantity || 0) / totalUnitsSold) * 100) : 0
+      quantity: r.quantity,
+      revenueCents: r.revenueCents,
+      revenue: r.revenueCents / 100,
+      ordersCount: r.orderIds.size,
+      sharePercent: totalUnitsSold > 0 ? Math.round((r.quantity / totalUnitsSold) * 100) : 0
     }));
 
     const topProduct = productRanking.length > 0 ? productRanking[0] : null;

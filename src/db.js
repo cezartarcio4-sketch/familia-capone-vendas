@@ -57,7 +57,7 @@ function getPgPool() {
     ssl: POSTGRES_URL.includes("localhost") || POSTGRES_URL.includes("127.0.0.1")
       ? false
       : { rejectUnauthorized: false },
-    max: 5,
+    max: 10,
     idleTimeoutMillis: 15000,
     connectionTimeoutMillis: 10000
   });
@@ -186,7 +186,7 @@ async function setupPostgresSchema() {
       id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
       description TEXT DEFAULT '',
-      unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+      unit_price_cents BIGINT NOT NULL CHECK (unit_price_cents >= 0),
       image_url TEXT DEFAULT '',
       active INTEGER NOT NULL DEFAULT 1,
       created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -203,10 +203,10 @@ async function setupPostgresSchema() {
       seller_name_snapshot TEXT NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('RASCUNHO', 'APROVADO', 'CANCELADO')),
       payment_method TEXT NOT NULL DEFAULT 'DINHEIRO_SUJO' CHECK (payment_method IN ('DINHEIRO_SUJO', 'LIMPO')),
-      subtotal_cents INTEGER NOT NULL DEFAULT 0 CHECK (subtotal_cents >= 0),
+      subtotal_cents BIGINT NOT NULL DEFAULT 0 CHECK (subtotal_cents >= 0),
       discount_percent INTEGER NOT NULL DEFAULT 0 CHECK (discount_percent >= 0 AND discount_percent <= 100),
-      discount_cents INTEGER NOT NULL DEFAULT 0 CHECK (discount_cents >= 0),
-      total_cents INTEGER NOT NULL DEFAULT 0 CHECK (total_cents >= 0),
+      discount_cents BIGINT NOT NULL DEFAULT 0 CHECK (discount_cents >= 0),
+      total_cents BIGINT NOT NULL DEFAULT 0 CHECK (total_cents >= 0),
       is_paid INTEGER NOT NULL DEFAULT 1 CHECK (is_paid IN (0, 1)),
       paid_at TEXT,
       paid_confirmed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
@@ -223,9 +223,9 @@ async function setupPostgresSchema() {
       order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
       product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
       product_name_snapshot TEXT NOT NULL,
-      unit_price_cents_snapshot INTEGER NOT NULL CHECK (unit_price_cents_snapshot >= 0),
+      unit_price_cents_snapshot BIGINT NOT NULL CHECK (unit_price_cents_snapshot >= 0),
       quantity INTEGER NOT NULL CHECK (quantity > 0),
-      subtotal_cents INTEGER NOT NULL CHECK (subtotal_cents >= 0)
+      subtotal_cents BIGINT NOT NULL CHECK (subtotal_cents >= 0)
     );
 
     CREATE TABLE IF NOT EXISTS audit_logs (
@@ -246,6 +246,16 @@ async function setupPostgresSchema() {
     CREATE INDEX IF NOT EXISTS idx_orders_seller ON orders(seller_id);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id);
+  `);
+
+  // Migração segura para BIGINT nas colunas monetárias (suporta valores altos de RP sem overflow de 32 bits)
+  await pool.query(`
+    ALTER TABLE products ALTER COLUMN unit_price_cents TYPE BIGINT;
+    ALTER TABLE orders ALTER COLUMN subtotal_cents TYPE BIGINT;
+    ALTER TABLE orders ALTER COLUMN discount_cents TYPE BIGINT;
+    ALTER TABLE orders ALTER COLUMN total_cents TYPE BIGINT;
+    ALTER TABLE order_items ALTER COLUMN unit_price_cents_snapshot TYPE BIGINT;
+    ALTER TABLE order_items ALTER COLUMN subtotal_cents TYPE BIGINT;
   `);
 }
 
