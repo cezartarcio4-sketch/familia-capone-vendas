@@ -133,7 +133,7 @@ function renderOrdersList() {
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">${escapeHtml(o.orderNumber)}</span>
+                <span class="text-xs font-mono font-bold text-red-300 bg-red-950/60 border border-red-800/40 px-2 py-0.5 rounded-md">${escapeHtml(o.orderNumber)}</span>
                 ${statusBadgeHtml(o.status)}
                 ${paymentMethodBadgeHtml(o.paymentMethod)}
                 ${paymentStatusBadgeHtml(o.isPaid, o.status)}
@@ -171,8 +171,8 @@ function renderOrdersList() {
               o.status === "APROVADO"
                 ? `
                   <button type="button" data-action="receipt" data-id="${o.id}" class="nexa-btn-primary px-3 py-2 text-xs font-semibold">
-                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                    <span>Relatório</span>
+                    <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                    <span>Comprovante</span>
                   </button>
                 `
                 : ""
@@ -325,7 +325,7 @@ function addOrderSlot(selectedProductId = "", quantity = 1) {
   slot.className = "order-slot rounded-2xl bg-nexa-bg/80 border border-white/[0.08] p-3.5 space-y-3";
   slot.innerHTML = `
     <div class="flex items-center justify-between gap-2">
-      <span class="slot-title text-[11px] font-bold uppercase tracking-wider text-indigo-300">Produto ${currentCount + 1}</span>
+      <span class="slot-title text-[11px] font-bold uppercase tracking-wider text-red-400">Produto ${currentCount + 1}</span>
       <button type="button" class="btn-remove-slot text-slate-400 hover:text-rose-400 p-1 rounded-lg transition" title="Remover produto">
         <i data-lucide="trash-2" class="w-4 h-4"></i>
       </button>
@@ -621,7 +621,7 @@ export async function openOrderDetailModal(orderId) {
       .map(
         (log) => `
           <div class="flex items-start gap-2.5 text-xs py-2 border-b border-white/[0.05] last:border-0">
-            <span class="w-2 h-2 rounded-full bg-indigo-400 mt-1.5 shrink-0"></span>
+            <span class="w-2 h-2 rounded-full bg-red-500 mt-1.5 shrink-0"></span>
             <div class="min-w-0 flex-1">
               <p class="font-semibold text-slate-200">${escapeHtml(formatActionLabel(log.action))}</p>
               <p class="text-[11px] text-slate-400">Por ${escapeHtml(log.actorName)} • ${escapeHtml(formatDateTimeBR(log.createdAt))}</p>
@@ -691,8 +691,8 @@ export async function openOrderDetailModal(orderId) {
         order.status === "APROVADO"
           ? `
             <button type="button" id="detail-open-receipt-btn" class="nexa-btn-primary w-full py-2.5 text-xs font-semibold">
-              <i data-lucide="printer" class="w-4 h-4"></i>
-              <span>Abrir Relatório / Comprovante</span>
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span>Abrir Comprovante (Imagem)</span>
             </button>
           `
           : ""

@@ -70,6 +70,27 @@ app.post("/api/upload", async (req, res, next) => {
   });
 });
 
+// Proxy em cache da logo oficial (permite desenhar a logo no Canvas PNG sem bloqueio de CORS)
+let cachedLogoBuffer = null;
+let cachedLogoType = "image/png";
+const BRAND_LOGO_URL = "https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png";
+
+app.get("/api/brand-logo", async (_req, res) => {
+  try {
+    if (!cachedLogoBuffer) {
+      const response = await fetch(BRAND_LOGO_URL);
+      if (!response.ok) return res.status(502).end();
+      cachedLogoType = response.headers.get("content-type") || "image/png";
+      cachedLogoBuffer = Buffer.from(await response.arrayBuffer());
+    }
+    res.setHeader("Content-Type", cachedLogoType);
+    res.setHeader("Cache-Control", "public, max-age=86400");
+    return res.send(cachedLogoBuffer);
+  } catch (_) {
+    return res.status(502).end();
+  }
+});
+
 // Endpoint público do comprovante compartilhado (não expõe rascunhos nem dados internos)
 app.get("/api/public/comprovante/:token", async (req, res, next) => {
   try {

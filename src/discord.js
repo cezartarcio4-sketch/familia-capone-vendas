@@ -122,17 +122,17 @@ async function sendOrderWebhook(order, { eventType = "SALE_APPROVED", baseUrl = 
         : "⏳ PENDENTE NA ENTREGA";
 
   let title = `🧾 RELATÓRIO DE VENDA • ${order.orderNumber}`;
-  let color = 0x10b981; // Emerald
+  let color = 0x991b1b; // Vermelho Escuro Família Capone
 
   if (eventType === "SALE_APPROVED" && !order.isPaid) {
     title = `🚚 VENDA REGISTRADA (PENDENTE) • ${order.orderNumber}`;
-    color = 0xf59e0b; // Amber
+    color = 0xd97706; // Âmbar
   } else if (eventType === "PAYMENT_CONFIRMED") {
     title = `✅ ENTREGA E PAGAMENTO CONFIRMADOS • ${order.orderNumber}`;
-    color = 0x10b981; // Emerald
+    color = 0x10b981; // Esmeralda
   } else if (eventType === "ORDER_CANCELED") {
     title = `🚫 PEDIDO CANCELADO • ${order.orderNumber}`;
-    color = 0xef4444; // Rose
+    color = 0x7f1d1d; // Carmesim Escuro
   }
 
   const shareUrl =

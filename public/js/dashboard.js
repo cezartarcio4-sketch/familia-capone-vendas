@@ -128,8 +128,8 @@ function renderCharts(salesSeries, productRanking) {
     if (salesTrendChart) salesTrendChart.destroy();
     const ctx = trendCanvas.getContext("2d");
     const gradient = ctx.createLinearGradient(0, 0, 0, 240);
-    gradient.addColorStop(0, "rgba(99, 102, 241, 0.35)");
-    gradient.addColorStop(1, "rgba(99, 102, 241, 0.0)");
+    gradient.addColorStop(0, "rgba(185, 28, 28, 0.42)");
+    gradient.addColorStop(1, "rgba(185, 28, 28, 0.0)");
 
     salesTrendChart = new window.Chart(ctx, {
       type: "line",
@@ -139,15 +139,15 @@ function renderCharts(salesSeries, productRanking) {
           {
             label: "Faturamento (R$)",
             data: salesSeries.map((s) => s.revenue),
-            borderColor: "#818CF8",
+            borderColor: "#DC2626",
             backgroundColor: gradient,
             borderWidth: 2.5,
             fill: true,
             tension: 0.35,
             pointRadius: salesSeries.length <= 14 ? 3.5 : 1.5,
             pointHoverRadius: 5,
-            pointBackgroundColor: "#22D3EE",
-            pointBorderColor: "#090B10",
+            pointBackgroundColor: "#C8A46B",
+            pointBorderColor: "#060608",
             pointBorderWidth: 1.5
           }
         ]
@@ -159,8 +159,8 @@ function renderCharts(salesSeries, productRanking) {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: "#111622",
-            borderColor: "rgba(99,102,241,0.35)",
+            backgroundColor: "#0F0F13",
+            borderColor: "rgba(185,28,28,0.45)",
             borderWidth: 1,
             titleColor: "#f8fafc",
             bodyColor: "#34d399",
@@ -210,7 +210,7 @@ function renderCharts(salesSeries, productRanking) {
           {
             label: "Unidades",
             data: values,
-            backgroundColor: ["#6366F1", "#06B6D4", "#10B981", "#8B5CF6", "#38BDF8"],
+            backgroundColor: ["#B91C1C", "#DC2626", "#C8A46B", "#991B1B", "#7F1D1D"],
             borderRadius: 8,
             maxBarThickness: 28
           }
@@ -224,8 +224,8 @@ function renderCharts(salesSeries, productRanking) {
           legend: { display: false },
           tooltip: {
             enabled: hasData,
-            backgroundColor: "#111622",
-            borderColor: "rgba(6,182,212,0.35)",
+            backgroundColor: "#0F0F13",
+            borderColor: "rgba(185,28,28,0.45)",
             borderWidth: 1,
             callbacks: {
               label: (context) => {
@@ -291,7 +291,7 @@ function renderProductRanking(ranking) {
             <span class="text-xs font-mono font-bold text-emerald-400 shrink-0">${formatBRL(item.revenueCents)}</span>
           </div>
           <div class="w-full h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-            <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style="width:${Math.max(4, item.sharePercent)}%"></div>
+            <div class="h-full rounded-full bg-gradient-to-r from-red-800 to-red-500" style="width:${Math.max(4, item.sharePercent)}%"></div>
           </div>
         </div>
       `;
@@ -315,18 +315,18 @@ function renderRecentSales(recentSales) {
   el.innerHTML = recentSales
     .map(
       (sale) => `
-        <button type="button" data-dash-order-id="${sale.id}" class="w-full text-left p-3 rounded-xl bg-nexa-bg/65 hover:bg-nexa-elevated/80 border border-white/[0.06] hover:border-indigo-500/35 transition flex items-center justify-between gap-3">
+        <button type="button" data-dash-order-id="${sale.id}" class="w-full text-left p-3 rounded-xl bg-nexa-bg/65 hover:bg-nexa-elevated/80 border border-white/[0.06] hover:border-red-700/40 transition flex items-center justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
-              <span class="text-[11px] font-mono font-bold text-indigo-300">${escapeHtml(sale.orderNumber)}</span>
+              <span class="text-[11px] font-mono font-bold text-red-400">${escapeHtml(sale.orderNumber)}</span>
               <span class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(sale.factionName)}</span>
             </div>
-            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(sale.itemsSummary)}</p>
-            <p class="text-[10px] text-slate-500 mt-0.5">Por ${escapeHtml(sale.sellerName)} • ${escapeHtml(formatDateTimeBR(sale.approvedAt))}</p>
+            <p class="text-[11px] text-zinc-400 truncate mt-0.5">${escapeHtml(sale.itemsSummary)}</p>
+            <p class="text-[10px] text-zinc-500 mt-0.5">Por ${escapeHtml(sale.sellerName)} • ${escapeHtml(formatDateTimeBR(sale.approvedAt))}</p>
           </div>
           <div class="text-right shrink-0">
             <span class="block text-xs sm:text-sm font-mono font-bold text-emerald-400">${formatBRL(sale.totalCents)}</span>
-            <span class="text-[10px] text-indigo-400 font-semibold">Ver detalhes</span>
+            <span class="text-[10px] text-red-400 font-semibold">Ver detalhes</span>
           </div>
         </button>
       `

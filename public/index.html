@@ -8,7 +8,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -18,19 +18,17 @@
         extend: {
           fontFamily: {
             sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "sans-serif"],
-            mono: ['"JetBrains Mono"', "ui-monospace", "monospace"]
+            mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+            brand: ['"Cinzel"', "Georgia", "serif"]
           },
           colors: {
             nexa: {
-              bg: "#090B10",
-              surface: "#111622",
-              elevated: "#171E2E",
-              border: "rgba(255,255,255,0.08)",
-              indigo: "#6366F1",
-              cyan: "#06B6D4",
-              emerald: "#10B981",
-              amber: "#F59E0B",
-              rose: "#EF4444"
+              bg: "#060608",
+              surface: "#0F0F13",
+              elevated: "#16161C",
+              crimson: "#991B1B",
+              crimsonBright: "#DC2626",
+              gold: "#C8A46B"
             }
           }
         }
@@ -43,15 +41,16 @@
 
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
-<body class="bg-nexa-bg text-slate-100 font-sans antialiased selection:bg-indigo-500/30 selection:text-indigo-200 overflow-x-hidden">
+<body class="bg-nexa-bg text-zinc-100 font-sans antialiased selection:bg-red-800/40 selection:text-red-100 overflow-x-hidden">
+  <div class="capone-top-bar"></div>
 
   <!-- LOADING INICIAL -->
   <div id="boot-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-nexa-bg">
     <div class="w-24 h-24 flex items-center justify-center mb-4">
-      <img src="https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png" alt="Logo Família Capone" class="w-full h-full object-contain drop-shadow-[0_6px_18px_rgba(0,0,0,0.65)]" />
+      <img src="https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png" alt="Logo Família Capone" class="w-full h-full object-contain drop-shadow-[0_6px_18px_rgba(153,27,27,0.45)]" />
     </div>
-    <div class="flex items-center gap-2 text-sm text-slate-400">
-      <span class="w-4 h-4 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin"></span>
+    <div class="flex items-center gap-2 text-sm text-zinc-400">
+      <span class="w-4 h-4 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></span>
       <span>Carregando Família Capone...</span>
     </div>
   </div>
@@ -65,24 +64,24 @@
       <!-- Marca -->
       <div class="flex flex-col items-center text-center mb-7">
         <div class="w-28 h-28 flex items-center justify-center mb-3">
-          <img src="https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png" alt="Logo Família Capone" class="w-full h-full object-contain drop-shadow-[0_8px_22px_rgba(0,0,0,0.75)]" />
+          <img src="https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png" alt="Logo Família Capone" class="w-full h-full object-contain drop-shadow-[0_10px_24px_rgba(153,27,27,0.45)]" />
         </div>
-        <h1 class="text-2xl font-extrabold tracking-tight text-white">Família <span class="text-indigo-400">Capone</span></h1>
-        <p class="text-xs text-slate-400 mt-1">Roleplay Fivem</p>
+        <h1 class="font-brand text-2xl font-bold tracking-wide text-white">Família <span class="text-red-500">Capone</span></h1>
+        <p class="text-[11px] uppercase tracking-[0.22em] text-nexa-gold/80 mt-1">Roleplay Fivem</p>
       </div>
 
       <!-- CARD DE LOGIN -->
-      <div id="login-card" class="hidden nexa-card p-6 sm:p-8 rounded-2xl">
+      <div id="login-card" class="hidden nexa-card p-6 sm:p-8 rounded-2xl border-red-900/30">
         <div class="mb-6">
-          <h2 class="text-lg font-bold text-white">Entrar na plataforma</h2>
-          <p class="text-xs text-slate-400 mt-1">Use suas credenciais cadastradas pelo administrador.</p>
+          <h2 class="text-lg font-bold text-white">Acesso Restrito</h2>
+          <p class="text-xs text-zinc-400 mt-1">Entre com suas credenciais da Família Capone.</p>
         </div>
 
         <form id="login-form" class="space-y-4">
           <div>
-            <label for="login-username" class="nexa-label">Usuário ou identificação</label>
+            <label for="login-username" class="nexa-label">Usuário</label>
             <div class="relative">
-              <i data-lucide="user" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <i data-lucide="user" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
               <input id="login-username" type="text" autocomplete="username" required placeholder="seu.usuario" class="nexa-input pl-10" />
             </div>
           </div>
@@ -90,15 +89,15 @@
           <div>
             <label for="login-password" class="nexa-label">Senha</label>
             <div class="relative">
-              <i data-lucide="lock" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <i data-lucide="lock" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
               <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" class="nexa-input pl-10 pr-11" />
-              <button type="button" id="toggle-login-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="Mostrar senha">
+              <button type="button" id="toggle-login-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1" aria-label="Mostrar senha">
                 <i data-lucide="eye" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
 
-          <div id="login-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5"></div>
+          <div id="login-error" class="hidden text-xs text-red-200 bg-red-950/60 border border-red-700/40 rounded-xl px-3.5 py-2.5"></div>
 
           <button type="submit" id="login-submit-btn" class="nexa-btn-primary w-full py-3 text-sm font-semibold">
             <span>Entrar</span>
@@ -107,33 +106,33 @@
         </form>
       </div>
 
-      <!-- CARD DE PRIMEIRO ACESSO (CRIAR PRIMEIRO ADM — ZERO SENHAS FIXAS) -->
-      <div id="setup-card" class="hidden nexa-card p-6 sm:p-8 rounded-2xl">
+      <!-- CARD DE PRIMEIRO ACESSO -->
+      <div id="setup-card" class="hidden nexa-card p-6 sm:p-8 rounded-2xl border-red-900/30">
         <div class="mb-5">
-          <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-1 rounded-full mb-3">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-nexa-gold bg-red-950/60 border border-red-800/40 px-2.5 py-1 rounded-full mb-3">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-red-400"></i>
             Configuração Inicial
           </span>
           <h2 class="text-lg font-bold text-white">Criar Conta Administradora</h2>
-          <p class="text-xs text-slate-400 mt-1">
-            Nenhuma conta cadastrada ainda. Crie o primeiro administrador com sua própria senha segura.
+          <p class="text-xs text-zinc-400 mt-1">
+            Crie a primeira conta de liderança com sua própria senha segura.
           </p>
         </div>
 
         <form id="setup-form" class="space-y-3.5">
           <div>
             <label for="setup-fullname" class="nexa-label">Nome completo</label>
-            <input id="setup-fullname" type="text" required placeholder="Ex: Carlos Mendes" class="nexa-input" />
+            <input id="setup-fullname" type="text" required placeholder="Ex: Tarcio Capone" class="nexa-input" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="setup-job" class="nexa-label">Cargo / Função</label>
-              <input id="setup-job" type="text" required placeholder="Ex: Diretor Comercial" class="nexa-input" />
+              <input id="setup-job" type="text" required placeholder="Ex: Don / Consigliere" class="nexa-input" />
             </div>
             <div>
               <label for="setup-username" class="nexa-label">Usuário de acesso</label>
-              <input id="setup-username" type="text" required placeholder="ex: carlos.adm" class="nexa-input" />
+              <input id="setup-username" type="text" required placeholder="ex: capone.adm" class="nexa-input" />
             </div>
           </div>
 
@@ -159,7 +158,7 @@
             </div>
           </div>
 
-          <div id="setup-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5"></div>
+          <div id="setup-error" class="hidden text-xs text-red-200 bg-red-950/60 border border-red-700/40 rounded-xl px-3.5 py-2.5"></div>
 
           <button type="submit" id="setup-submit-btn" class="nexa-btn-primary w-full py-3 text-sm font-semibold">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -168,8 +167,8 @@
         </form>
       </div>
 
-      <p class="text-center text-[11px] text-slate-500 mt-6">
-        Acesso privado protegido por criptografia de sessão.
+      <p class="text-center text-[11px] tracking-wider text-zinc-500 mt-6">
+        Família Capone • Honra, Sigilo e Controle
       </p>
     </div>
   </section>
@@ -178,31 +177,31 @@
   <div id="app-shell" class="hidden min-h-screen flex flex-col pb-24 md:pb-10">
 
     <!-- TOPBAR -->
-    <header class="sticky top-0 z-30 bg-nexa-bg/85 backdrop-blur-xl border-b border-white/[0.07]">
+    <header class="sticky top-0 z-30 bg-nexa-bg/90 backdrop-blur-xl border-b border-red-950/40">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <!-- Logo + Navegação Desktop -->
+        <!-- Logo + Navegação Desktop (Vendas em primeiro para agilidade) -->
         <div class="flex items-center gap-6 min-w-0">
-          <button type="button" data-nav="dashboard" class="flex items-center gap-2.5 group shrink-0">
-            <img src="https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png" alt="Logo Família Capone" class="h-11 w-auto max-w-[52px] object-contain shrink-0 drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]" />
+          <button type="button" data-nav="vendas" class="flex items-center gap-2.5 group shrink-0">
+            <img src="https://i.ibb.co/qYw9xcPX/Emblema-Familia-Capone-com-Rosa-e-Chap-u.png" alt="Logo Família Capone" class="h-11 w-auto max-w-[52px] object-contain shrink-0 drop-shadow-[0_2px_10px_rgba(153,27,27,0.45)]" />
             <div class="text-left leading-tight">
-              <span class="block text-sm sm:text-base font-extrabold tracking-tight text-white">Família <span class="text-indigo-400">Capone</span></span>
-              <span class="block text-[10px] text-slate-400 font-medium">Roleplay Fivem</span>
+              <span class="block font-brand text-sm sm:text-base font-bold tracking-wide text-white">Família <span class="text-red-500">Capone</span></span>
+              <span class="block text-[10px] uppercase tracking-[0.16em] text-nexa-gold/80 font-medium">Roleplay Fivem</span>
             </div>
           </button>
 
           <nav class="hidden md:flex items-center gap-1" aria-label="Navegação Principal">
-            <button type="button" data-nav="dashboard" class="nav-desktop-btn">
-              <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
-              <span>Início</span>
-            </button>
             <button type="button" data-nav="vendas" class="nav-desktop-btn">
               <i data-lucide="shopping-bag" class="w-4 h-4"></i>
               <span>Vendas</span>
             </button>
             <button type="button" data-nav="registro" class="nav-desktop-btn relative">
-              <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+              <i data-lucide="truck" class="w-4 h-4"></i>
               <span>Registro</span>
-              <span class="registro-pending-badge hidden text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950">0</span>
+              <span class="registro-pending-badge hidden text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950">0</span>
+            </button>
+            <button type="button" data-nav="dashboard" class="nav-desktop-btn">
+              <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
+              <span>Painel</span>
             </button>
             <button type="button" data-nav="admin" class="nav-desktop-btn admin-only hidden">
               <i data-lucide="shield" class="w-4 h-4"></i>
@@ -214,17 +213,17 @@
         <!-- Perfil do Usuário + Sair -->
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div id="header-avatar-wrap" class="w-9 h-9 rounded-full overflow-hidden bg-nexa-elevated border border-white/10 shrink-0 flex items-center justify-center"></div>
-            <div class="text-left min-w-0 hidden xs:block sm:block">
+            <div id="header-avatar-wrap" class="w-9 h-9 rounded-full overflow-hidden bg-nexa-elevated border border-red-900/40 shrink-0 flex items-center justify-center"></div>
+            <div class="text-left min-w-0 hidden sm:block">
               <div class="flex items-center gap-1.5">
-                <p id="header-user-name" class="text-xs sm:text-sm font-semibold text-white truncate max-w-[120px] sm:max-w-[180px]"></p>
+                <p id="header-user-name" class="text-xs sm:text-sm font-semibold text-white truncate max-w-[140px] sm:max-w-[180px]"></p>
                 <span id="header-role-pill" class="hidden sm:inline-flex text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md"></span>
               </div>
-              <p id="header-user-job" class="text-[11px] text-slate-400 truncate max-w-[120px] sm:max-w-[180px]"></p>
+              <p id="header-user-job" class="text-[11px] text-zinc-400 truncate max-w-[140px] sm:max-w-[180px]"></p>
             </div>
           </div>
 
-          <button type="button" id="btn-logout" class="nexa-btn-ghost p-2 sm:px-3 sm:py-2 text-xs text-slate-400 hover:text-rose-300" title="Sair da conta">
+          <button type="button" id="btn-logout" class="nexa-btn-ghost p-2 sm:px-3 sm:py-2 text-xs text-zinc-400 hover:text-red-300" title="Sair da conta">
             <i data-lucide="log-out" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Sair</span>
           </button>
@@ -233,72 +232,135 @@
     </header>
 
     <!-- CONTEÚDO PRINCIPAL -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-5">
 
       <!-- ===================================================== -->
-      <!-- VIEW 1: TELA INICIAL — DASHBOARD                      -->
+      <!-- VIEW PRINCIPAL (TELA INICIAL): VENDAS                 -->
       <!-- ===================================================== -->
-      <section id="view-dashboard" class="space-y-6">
-        <!-- Saudação + Perfil Resumido Mobile -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section id="view-vendas" class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <p id="greeting-text" class="text-xs font-semibold uppercase tracking-wider text-indigo-400"></p>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">
-              Painel de Desempenho
-            </h1>
-            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Acompanhe vendas aprovadas, faturamento e ranking de produtos em tempo real.
-            </p>
+            <p id="greeting-text" class="text-xs font-semibold uppercase tracking-[0.14em] text-red-400"></p>
+            <h1 class="font-brand text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5">Vendas & Pedidos</h1>
           </div>
 
-          <button type="button" id="dash-cta-new-order" class="nexa-btn-primary px-4 py-2.5 text-sm font-semibold self-start sm:self-auto w-full sm:w-auto">
+          <button type="button" id="btn-open-new-order" class="nexa-btn-primary px-5 py-3 text-sm font-bold w-full sm:w-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>+ REGISTRAR NOVO PEDIDO</span>
+          </button>
+        </div>
+
+        <!-- Aviso discreto quando houver entregas pendentes no Registro -->
+        <button type="button" id="sales-pending-banner" data-nav="registro" class="hidden w-full text-left p-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/30 transition flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="truck" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <p id="sales-pending-text" class="text-xs font-semibold text-amber-200 truncate"></p>
+          </div>
+          <span class="text-[11px] font-bold text-amber-300 shrink-0 flex items-center gap-1">
+            <span>Registro</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </span>
+        </button>
+
+        <!-- Barra de filtros enxuta -->
+        <div class="nexa-card p-3 sm:p-3.5 rounded-2xl flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between">
+          <div class="flex flex-wrap gap-1.5" id="orders-status-tabs">
+            <button type="button" data-status="" class="status-tab active">Todos</button>
+            <button type="button" data-status="APROVADO" class="status-tab">Aprovados</button>
+            <button type="button" data-status="RASCUNHO" class="status-tab">Rascunhos</button>
+            <button type="button" data-status="CANCELADO" class="status-tab">Cancelados</button>
+          </div>
+
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="orders-search-input" type="search" placeholder="Buscar facção ou #000001..." class="nexa-input pl-10 py-2 text-xs" />
+          </div>
+        </div>
+
+        <!-- Lista de Pedidos -->
+        <div id="orders-list-container" class="space-y-3"></div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 2: MENU REGISTRO (ENTREGAS & PAGAMENTOS)         -->
+      <!-- ===================================================== -->
+      <section id="view-registro" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-red-400">Entregas & Recebimentos</p>
+            <h1 class="font-brand text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5">Registro</h1>
+            <p class="text-xs text-zinc-400 mt-0.5">Confirme a entrega e o pagamento dos pedidos pendentes.</p>
+          </div>
+
+          <button type="button" id="btn-refresh-registro" class="nexa-btn-secondary px-3.5 py-2 text-xs font-semibold self-start sm:self-auto">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Atualizar</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 sm:gap-4">
+          <div class="nexa-kpi-card border-amber-500/25">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-zinc-400">Pendentes</span>
+              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                <i data-lucide="clock-3" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <p id="registro-pending-count" class="text-xl sm:text-2xl font-extrabold font-mono text-amber-300">0</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">Aguardando entrega</p>
+          </div>
+
+          <div class="nexa-kpi-card border-red-900/35">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-semibold text-zinc-400">A Receber</span>
+              <span class="w-8 h-8 rounded-lg bg-red-950/70 text-red-400 flex items-center justify-center">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+              </span>
+            </div>
+            <p id="registro-pending-value" class="text-xl sm:text-2xl font-extrabold font-mono text-red-300">R$ 0,00</p>
+            <p class="text-[11px] text-zinc-500 mt-0.5">Entra no Painel após pago</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="truck" class="w-4 h-4 text-amber-400"></i>
+            <span>Pendentes de Confirmação</span>
+          </h2>
+          <div id="registro-pending-list" class="space-y-3"></div>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-400"></i>
+            <span>Confirmados Recentemente</span>
+          </h2>
+          <div id="registro-confirmed-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW 3: PAINEL / DASHBOARD ANALÍTICO                  -->
+      <!-- ===================================================== -->
+      <section id="view-dashboard" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-red-400">Resumo Financeiro</p>
+            <h1 class="font-brand text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5">Painel de Vendas</h1>
+          </div>
+
+          <button type="button" id="dash-cta-new-order" class="nexa-btn-primary px-4 py-2.5 text-xs sm:text-sm font-semibold w-full sm:w-auto">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>Registrar Novo Pedido</span>
+            <span>Novo Pedido</span>
           </button>
         </div>
 
-        <!-- ATALHOS DOS MENUS PRINCIPAIS (Mobile & Desktop) -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="main-menu-cards">
-          <button type="button" data-nav="vendas" class="nexa-menu-tile group">
-            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center group-hover:scale-105 transition">
-              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
-            </div>
-            <div class="text-left min-w-0">
-              <span class="block text-sm font-bold text-white">VENDAS</span>
-              <span class="block text-[11px] text-slate-400 truncate">Pedidos e relatórios</span>
-            </div>
-          </button>
-
-          <button type="button" data-nav="registro" class="nexa-menu-tile group relative">
-            <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center group-hover:scale-105 transition">
-              <i data-lucide="folder-kanban" class="w-5 h-5"></i>
-            </div>
-            <div class="text-left min-w-0 flex-1">
-              <div class="flex items-center gap-1.5">
-                <span class="block text-sm font-bold text-white">REGISTRO</span>
-                <span class="registro-pending-badge hidden text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950">0</span>
-              </div>
-              <span class="block text-[11px] text-slate-400 truncate">Entregas pendentes</span>
-            </div>
-          </button>
-
-          <button type="button" data-nav="admin" class="nexa-menu-tile group admin-only hidden col-span-2 sm:col-span-1">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center group-hover:scale-105 transition">
-              <i data-lucide="shield" class="w-5 h-5"></i>
-            </div>
-            <div class="text-left min-w-0">
-              <span class="block text-sm font-bold text-white">ADMINISTRAÇÃO</span>
-              <span class="block text-[11px] text-slate-400 truncate">Produtos, equipe e logs</span>
-            </div>
-          </button>
-        </div>
-
-        <!-- FILTROS DE PERÍODO -->
-        <div class="nexa-card p-3.5 sm:p-4 rounded-2xl space-y-3">
-          <div class="flex flex-wrap items-center gap-2" id="period-filter-group">
+        <!-- Filtros de Período -->
+        <div class="nexa-card p-3 sm:p-3.5 rounded-2xl space-y-3">
+          <div class="flex flex-wrap items-center gap-1.5" id="period-filter-group">
             <button type="button" data-period="today" class="period-pill">Hoje</button>
-            <button type="button" data-period="7d" class="period-pill">Últimos 7 dias</button>
-            <button type="button" data-period="30d" class="period-pill active">Últimos 30 dias</button>
+            <button type="button" data-period="7d" class="period-pill">7 dias</button>
+            <button type="button" data-period="30d" class="period-pill active">30 dias</button>
             <button type="button" data-period="month" class="period-pill">Este mês</button>
             <button type="button" data-period="custom" class="period-pill">
               <i data-lucide="calendar-range" class="w-3.5 h-3.5"></i>
@@ -316,97 +378,94 @@
               <input id="filter-date-to" type="date" class="nexa-input text-xs py-2" />
             </div>
             <button type="button" id="btn-apply-custom-range" class="nexa-btn-primary px-4 py-2 text-xs font-semibold">
-              Aplicar período
+              Aplicar
             </button>
           </div>
         </div>
 
-        <!-- ALERTA DE ENTREGAS PENDENTES (QUANDO HOUVER) -->
-        <button type="button" id="dashboard-pending-banner" data-nav="registro" class="hidden w-full text-left p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/30 transition flex items-center justify-between gap-3">
+        <!-- Banner Pendências no Dashboard -->
+        <button type="button" id="dashboard-pending-banner" data-nav="registro" class="hidden w-full text-left p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/30 transition flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <span class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
               <i data-lucide="truck" class="w-5 h-5"></i>
             </span>
             <div class="min-w-0">
               <p id="dashboard-pending-title" class="text-xs sm:text-sm font-bold text-amber-200 truncate"></p>
-              <p class="text-[11px] text-amber-300/80">Confirme a entrega e o pagamento em Registro para contabilizar no Dashboard.</p>
+              <p class="text-[11px] text-amber-300/80">Confirme em Registro após a entrega.</p>
             </div>
           </div>
-          <span class="text-xs font-bold text-amber-300 shrink-0 flex items-center gap-1">
-            <span>Registro</span>
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
-          </span>
+          <span class="text-xs font-bold text-amber-300 shrink-0">Registro →</span>
         </button>
 
         <!-- KPIs -->
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-          <div class="nexa-kpi-card col-span-2 lg:col-span-1 border-emerald-500/20">
+          <div class="nexa-kpi-card col-span-2 lg:col-span-1 border-red-800/35">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-400">Valor Total Vendido</span>
+              <span class="text-[11px] font-semibold text-zinc-400">Valor Vendido</span>
               <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
                 <i data-lucide="wallet" class="w-4 h-4"></i>
               </span>
             </div>
             <p id="kpi-total-revenue" class="text-xl sm:text-2xl font-extrabold font-mono text-emerald-400 tracking-tight">R$ 0,00</p>
-            <p id="kpi-avg-ticket" class="text-[11px] text-slate-400 mt-1">Ticket médio: R$ 0,00</p>
+            <p id="kpi-avg-ticket" class="text-[11px] text-zinc-500 mt-1">Ticket médio: R$ 0,00</p>
           </div>
 
           <div class="nexa-kpi-card">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-400">Total de Vendas</span>
-              <span class="w-8 h-8 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center">
+              <span class="text-[11px] font-semibold text-zinc-400">Total de Vendas</span>
+              <span class="w-8 h-8 rounded-lg bg-red-950/70 text-red-400 flex items-center justify-center">
                 <i data-lucide="trending-up" class="w-4 h-4"></i>
               </span>
             </div>
             <p id="kpi-total-sales" class="text-xl sm:text-2xl font-extrabold font-mono text-white">0</p>
-            <p id="kpi-total-units" class="text-[11px] text-slate-400 mt-1">0 itens vendidos</p>
+            <p id="kpi-total-units" class="text-[11px] text-zinc-500 mt-1">0 itens vendidos</p>
           </div>
 
           <div class="nexa-kpi-card">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-400">Pedidos Aprovados</span>
-              <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+              <span class="text-[11px] font-semibold text-zinc-400">Aprovados</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
                 <i data-lucide="check-circle-2" class="w-4 h-4"></i>
               </span>
             </div>
             <p id="kpi-approved-count" class="text-xl sm:text-2xl font-extrabold font-mono text-white">0</p>
-            <p class="text-[11px] text-slate-400 mt-1">Confirmados no período</p>
+            <p class="text-[11px] text-zinc-500 mt-1">Pagos no período</p>
           </div>
 
           <div class="nexa-kpi-card">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-400">Em Rascunho</span>
+              <span class="text-[11px] font-semibold text-zinc-400">Rascunhos</span>
               <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
                 <i data-lucide="file-edit" class="w-4 h-4"></i>
               </span>
             </div>
             <p id="kpi-draft-count" class="text-xl sm:text-2xl font-extrabold font-mono text-amber-300">0</p>
-            <p id="kpi-draft-sub" class="text-[11px] text-slate-400 mt-1">Aguardando aprovação</p>
+            <p id="kpi-draft-sub" class="text-[11px] text-zinc-500 mt-1">Em aberto</p>
           </div>
 
           <div class="nexa-kpi-card col-span-2 lg:col-span-1">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-semibold text-slate-400">Mais Vendido</span>
-              <span class="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-400 flex items-center justify-center">
+              <span class="text-[11px] font-semibold text-zinc-400">Mais Vendido</span>
+              <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-nexa-gold flex items-center justify-center">
                 <i data-lucide="award" class="w-4 h-4"></i>
               </span>
             </div>
             <p id="kpi-top-product-name" class="text-sm sm:text-base font-bold text-white truncate">—</p>
-            <p id="kpi-top-product-meta" class="text-[11px] text-slate-400 mt-1">Sem vendas no período</p>
+            <p id="kpi-top-product-meta" class="text-[11px] text-zinc-500 mt-1">Sem vendas no período</p>
           </div>
         </div>
 
-        <!-- GRÁFICOS -->
+        <!-- Gráficos -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div class="nexa-card p-4 sm:p-5 rounded-2xl lg:col-span-7 flex flex-col">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 class="text-sm sm:text-base font-bold text-white">Desempenho de Vendas</h2>
-                <p class="text-[11px] text-slate-400">Evolução do faturamento aprovado em R$</p>
+                <p class="text-[11px] text-zinc-400">Faturamento confirmado em R$</p>
               </div>
-              <span class="text-[11px] font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-lg">BRL</span>
+              <span class="text-[11px] font-mono text-red-300 bg-red-950/60 border border-red-800/40 px-2.5 py-1 rounded-lg">BRL</span>
             </div>
-            <div class="relative h-60 sm:h-64 w-full">
+            <div class="relative h-60 w-full">
               <canvas id="sales-trend-chart"></canvas>
             </div>
           </div>
@@ -415,39 +474,31 @@
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h2 class="text-sm sm:text-base font-bold text-white">Top Produtos</h2>
-                <p class="text-[11px] text-slate-400">Unidades vendidas no período</p>
+                <p class="text-[11px] text-zinc-400">Unidades vendidas</p>
               </div>
-              <i data-lucide="bar-chart-3" class="w-4 h-4 text-cyan-400"></i>
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-red-400"></i>
             </div>
-            <div class="relative h-60 sm:h-64 w-full">
+            <div class="relative h-60 w-full">
               <canvas id="products-bar-chart"></canvas>
             </div>
           </div>
         </div>
 
-        <!-- RANKING + HISTÓRICO RECENTE -->
+        <!-- Ranking + Últimas Vendas -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- Ranking de Produtos -->
           <div class="nexa-card p-4 sm:p-5 rounded-2xl lg:col-span-5">
             <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-sm sm:text-base font-bold text-white">Ranking dos Produtos Mais Vendidos</h2>
-                <p class="text-[11px] text-slate-400">Ordenado por quantidade confirmada</p>
-              </div>
-              <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+              <h2 class="text-sm sm:text-base font-bold text-white">Ranking de Produtos</h2>
+              <i data-lucide="trophy" class="w-4 h-4 text-nexa-gold"></i>
             </div>
             <div id="dashboard-product-ranking" class="space-y-3"></div>
           </div>
 
-          <!-- Últimas Vendas -->
           <div class="nexa-card p-4 sm:p-5 rounded-2xl lg:col-span-7">
             <div class="flex items-center justify-between mb-4">
-              <div>
-                <h2 class="text-sm sm:text-base font-bold text-white">Histórico das Últimas Vendas</h2>
-                <p class="text-[11px] text-slate-400">Pedidos aprovados no período selecionado</p>
-              </div>
-              <button type="button" data-nav="vendas" class="text-xs font-semibold text-indigo-400 hover:text-indigo-300 flex items-center gap-1">
-                <span>Ver todos</span>
+              <h2 class="text-sm sm:text-base font-bold text-white">Últimas Vendas</h2>
+              <button type="button" data-nav="vendas" class="text-xs font-semibold text-red-400 hover:text-red-300 flex items-center gap-1">
+                <span>Ver todas</span>
                 <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -457,127 +508,23 @@
       </section>
 
       <!-- ===================================================== -->
-      <!-- VIEW 2: MENU VENDAS                                   -->
-      <!-- ===================================================== -->
-      <section id="view-vendas" class="hidden space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Operação Comercial</p>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">Vendas & Pedidos</h1>
-            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Registre pedidos com até 3 produtos, salve rascunhos ou aprove com relatório térmico.</p>
-          </div>
-
-          <button type="button" id="btn-open-new-order" class="nexa-btn-primary px-5 py-3 text-sm font-bold shadow-lg shadow-indigo-500/25 w-full sm:w-auto">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>+ REGISTRAR NOVO PEDIDO</span>
-          </button>
-        </div>
-
-        <!-- Barra de filtros do histórico -->
-        <div class="nexa-card p-3.5 sm:p-4 rounded-2xl flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-          <div class="flex flex-wrap gap-1.5" id="orders-status-tabs">
-            <button type="button" data-status="" class="status-tab active">Todos</button>
-            <button type="button" data-status="APROVADO" class="status-tab">Aprovados</button>
-            <button type="button" data-status="RASCUNHO" class="status-tab">Rascunhos</button>
-            <button type="button" data-status="CANCELADO" class="status-tab">Cancelados</button>
-          </div>
-
-          <div class="relative w-full sm:w-72">
-            <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input id="orders-search-input" type="search" placeholder="Buscar por facção, #000001 ou vendedor..." class="nexa-input pl-10 py-2 text-xs" />
-          </div>
-        </div>
-
-        <!-- Lista de Pedidos -->
-        <div id="orders-list-container" class="space-y-3"></div>
-      </section>
-
-      <!-- ===================================================== -->
-      <!-- VIEW 3: MENU REGISTRO (ENTREGAS & PAGAMENTOS)         -->
-      <!-- ===================================================== -->
-      <section id="view-registro" class="hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-cyan-400">Controle de Entregas & Recebimentos</p>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">REGISTRO</h1>
-            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Confirme entregas e pagamentos pendentes para contabilizá-los automaticamente no Dashboard.
-            </p>
-          </div>
-
-          <button type="button" id="btn-refresh-registro" class="nexa-btn-secondary px-3.5 py-2 text-xs font-semibold self-start sm:self-auto">
-            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-            <span>Atualizar</span>
-          </button>
-        </div>
-
-        <!-- Resumo de Pendências -->
-        <div class="grid grid-cols-2 gap-3 sm:gap-4">
-          <div class="nexa-kpi-card border-amber-500/25">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-semibold text-slate-400">Entregas Pendentes</span>
-              <span class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                <i data-lucide="clock-3" class="w-4 h-4"></i>
-              </span>
-            </div>
-            <p id="registro-pending-count" class="text-xl sm:text-2xl font-extrabold font-mono text-amber-300">0</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">Aguardando confirmação</p>
-          </div>
-
-          <div class="nexa-kpi-card border-cyan-500/25">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-semibold text-slate-400">Valor a Receber</span>
-              <span class="w-8 h-8 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
-                <i data-lucide="banknote" class="w-4 h-4"></i>
-              </span>
-            </div>
-            <p id="registro-pending-value" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-300">R$ 0,00</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">Entrará no Dashboard após pago</p>
-          </div>
-        </div>
-
-        <!-- Lista de Pedidos Pendentes de Entrega/Pagamento -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="truck" class="w-4 h-4 text-amber-400"></i>
-              <span>Pendentes para Confirmar Entrega e Pagamento</span>
-            </h2>
-          </div>
-          <div id="registro-pending-list" class="space-y-3"></div>
-        </div>
-
-        <!-- Histórico Recente de Entregas Confirmadas -->
-        <div class="space-y-3 pt-2">
-          <h2 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-400"></i>
-            <span>Pagamentos Confirmados Recentemente</span>
-          </h2>
-          <div id="registro-confirmed-list" class="space-y-2.5"></div>
-        </div>
-      </section>
-
-      <!-- ===================================================== -->
       <!-- VIEW 4: MENU ADMINISTRAÇÃO (EXCLUSIVO ADM)            -->
       <!-- ===================================================== -->
       <section id="view-admin" class="hidden space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <p class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Controle Administrativo</p>
-            <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5">Administração</h1>
-            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Gerencie catálogo de produtos, membros da equipe, permissões e auditoria.</p>
-          </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-red-400">Liderança</p>
+          <h1 class="font-brand text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5">Administração</h1>
+          <p class="text-xs text-zinc-400 mt-0.5">Gerencie produtos, membros da Família e registros de auditoria.</p>
         </div>
 
-        <!-- Abas ADM -->
         <div class="flex gap-2 border-b border-white/[0.08] pb-3 overflow-x-auto" id="admin-subtabs">
           <button type="button" data-admin-tab="products" class="admin-subtab active">
             <i data-lucide="package" class="w-4 h-4"></i>
-            <span>Gerenciar Produtos</span>
+            <span>Produtos</span>
           </button>
           <button type="button" data-admin-tab="members" class="admin-subtab">
             <i data-lucide="users" class="w-4 h-4"></i>
-            <span>Gerenciar Membros</span>
+            <span>Membros</span>
           </button>
           <button type="button" data-admin-tab="audit" class="admin-subtab">
             <i data-lucide="history" class="w-4 h-4"></i>
@@ -588,36 +535,34 @@
         <!-- SUB-ABA: PRODUTOS -->
         <div id="admin-panel-products" class="space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-xs text-slate-400 flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/20 px-3.5 py-2 rounded-xl">
-              <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
-              <span>Alterações de preço valem apenas para novos pedidos; vendas antigas preservam o preço original.</span>
+            <div class="text-xs text-zinc-400 flex items-center gap-2 bg-red-950/35 border border-red-900/35 px-3.5 py-2 rounded-xl">
+              <i data-lucide="info" class="w-4 h-4 text-red-400 shrink-0"></i>
+              <span>Alterações de preço valem apenas para novos pedidos; vendas antigas preservam o valor original.</span>
             </div>
             <button type="button" id="btn-open-product-modal" class="nexa-btn-primary px-4 py-2.5 text-xs sm:text-sm font-semibold shrink-0">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>Novo Produto</span>
             </button>
           </div>
-
           <div id="admin-products-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
         </div>
 
         <!-- SUB-ABA: MEMBROS -->
         <div id="admin-panel-members" class="hidden space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <p class="text-xs text-slate-400">Cadastre contas individuais com permissões de <strong>Administrador</strong> ou <strong>Membro</strong>.</p>
+            <p class="text-xs text-zinc-400">Cadastre contas individuais com acesso de <strong>Administrador</strong> ou <strong>Membro</strong>.</p>
             <button type="button" id="btn-open-member-modal" class="nexa-btn-primary px-4 py-2.5 text-xs sm:text-sm font-semibold shrink-0">
               <i data-lucide="user-plus" class="w-4 h-4"></i>
               <span>Novo Membro</span>
             </button>
           </div>
-
           <div id="admin-members-list" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
         </div>
 
         <!-- SUB-ABA: AUDITORIA -->
         <div id="admin-panel-audit" class="hidden space-y-3">
           <div class="flex items-center justify-between">
-            <p class="text-xs text-slate-400">Registro imutável de aprovações, cancelamentos, alterações de produtos e acessos.</p>
+            <p class="text-xs text-zinc-400">Histórico imutável de aprovações, entregas, cancelamentos e alterações.</p>
             <button type="button" id="btn-refresh-audit" class="nexa-btn-secondary px-3 py-1.5 text-xs">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
               <span>Atualizar</span>
@@ -629,21 +574,21 @@
 
     </main>
 
-    <!-- BARRA DE NAVEGAÇÃO INFERIOR MOBILE -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-nexa-surface/95 backdrop-blur-xl border-t border-white/[0.08] px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR MOBILE (Vendas em 1º lugar) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-nexa-surface/95 backdrop-blur-xl border-t border-red-950/50 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
       <div class="grid grid-flow-col auto-cols-fr gap-1 max-w-md mx-auto">
-        <button type="button" data-nav="dashboard" class="nav-mobile-btn">
-          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-          <span>Início</span>
-        </button>
         <button type="button" data-nav="vendas" class="nav-mobile-btn">
           <i data-lucide="shopping-bag" class="w-5 h-5"></i>
           <span>Vendas</span>
         </button>
         <button type="button" data-nav="registro" class="nav-mobile-btn relative">
-          <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+          <i data-lucide="truck" class="w-5 h-5"></i>
           <span>Registro</span>
-          <span class="registro-pending-badge hidden absolute top-1 right-2 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950">0</span>
+          <span class="registro-pending-badge hidden absolute top-1 right-2 text-[9px] font-mono font-bold px-1.5 py-0.2 rounded-full bg-amber-500 text-zinc-950">0</span>
+        </button>
+        <button type="button" data-nav="dashboard" class="nav-mobile-btn">
+          <i data-lucide="bar-chart-2" class="w-5 h-5"></i>
+          <span>Painel</span>
         </button>
         <button type="button" data-nav="admin" class="nav-mobile-btn admin-only hidden">
           <i data-lucide="shield" class="w-5 h-5"></i>
@@ -656,12 +601,12 @@
   <!-- ===================================================== -->
   <!-- MODAL: REGISTRAR / EDITAR PEDIDO (ATÉ 3 PRODUTOS)     -->
   <!-- ===================================================== -->
-  <div id="order-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+  <div id="order-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="nexa-modal-sheet w-full sm:max-w-xl max-h-[92vh] flex flex-col">
       <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
         <div>
           <h3 id="order-modal-title" class="text-base sm:text-lg font-bold text-white">Registrar Novo Pedido</h3>
-          <p class="text-[11px] text-slate-400">Adicione até 3 produtos diferentes com cálculo automático.</p>
+          <p class="text-[11px] text-zinc-400">Adicione até 3 produtos com cálculo automático.</p>
         </div>
         <button type="button" data-close-modal="order-modal" class="nexa-icon-close">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -679,12 +624,12 @@
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
             <label class="nexa-label mb-0">Produtos do Pedido *</label>
-            <span id="order-slots-counter" class="text-[11px] font-mono text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">1 / 3 produtos</span>
+            <span id="order-slots-counter" class="text-[11px] font-mono text-red-300 bg-red-950/60 border border-red-800/40 px-2 py-0.5 rounded-md">1 / 3 produtos</span>
           </div>
 
           <div id="order-items-container" class="space-y-3"></div>
 
-          <button type="button" id="btn-add-product-slot" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/5 hover:bg-indigo-500/15 text-indigo-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+          <button type="button" id="btn-add-product-slot" class="w-full py-2.5 px-3 rounded-xl border border-dashed border-red-800/50 bg-red-950/20 hover:bg-red-950/40 text-red-300 text-xs font-bold flex items-center justify-center gap-1.5 transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>+ ADICIONAR OUTRO PRODUTO</span>
           </button>
@@ -696,18 +641,18 @@
           <div class="grid grid-cols-2 gap-2.5">
             <label class="nexa-choice-card">
               <input type="radio" name="order-payment-method" value="DINHEIRO_SUJO" checked class="sr-only peer" />
-              <div class="choice-box peer-checked:border-indigo-500 peer-checked:bg-indigo-500/15">
+              <div class="choice-box peer-checked:border-red-600 peer-checked:bg-red-950/40">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-xs sm:text-sm font-bold text-white">Dinheiro Sujo</span>
-                  <i data-lucide="banknote" class="w-4 h-4 text-slate-400"></i>
+                  <i data-lucide="banknote" class="w-4 h-4 text-zinc-400"></i>
                 </div>
-                <span class="block text-[10px] text-slate-400 mt-0.5">Valor integral da tabela</span>
+                <span class="block text-[10px] text-zinc-400 mt-0.5">Valor integral da tabela</span>
               </div>
             </label>
 
             <label class="nexa-choice-card">
               <input type="radio" name="order-payment-method" value="LIMPO" class="sr-only peer" />
-              <div class="choice-box peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15">
+              <div class="choice-box peer-checked:border-emerald-500 peer-checked:bg-emerald-950/35">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-xs sm:text-sm font-bold text-white">Limpo</span>
                   <span class="text-[10px] font-mono font-extrabold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">-20%</span>
@@ -724,34 +669,34 @@
           <div class="grid grid-cols-2 gap-2.5">
             <label class="nexa-choice-card">
               <input type="radio" name="order-is-paid" value="sim" checked class="sr-only peer" />
-              <div class="choice-box peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15">
+              <div class="choice-box peer-checked:border-emerald-500 peer-checked:bg-emerald-950/35">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-xs sm:text-sm font-bold text-white">Sim — Pago</span>
                   <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
                 </div>
-                <span class="block text-[10px] text-slate-400 mt-0.5">Registra direto no Dashboard</span>
+                <span class="block text-[10px] text-zinc-400 mt-0.5">Registra direto no Painel</span>
               </div>
             </label>
 
             <label class="nexa-choice-card">
               <input type="radio" name="order-is-paid" value="nao" class="sr-only peer" />
-              <div class="choice-box peer-checked:border-amber-500 peer-checked:bg-amber-500/15">
+              <div class="choice-box peer-checked:border-amber-500 peer-checked:bg-amber-950/35">
                 <div class="flex items-center justify-between gap-1">
                   <span class="text-xs sm:text-sm font-bold text-white">Não — Pendente</span>
                   <i data-lucide="clock-3" class="w-4 h-4 text-amber-400"></i>
                 </div>
-                <span class="block text-[10px] text-slate-400 mt-0.5">Confirmar no Registro na entrega</span>
+                <span class="block text-[10px] text-zinc-400 mt-0.5">Confirmar no Registro</span>
               </div>
             </label>
           </div>
         </div>
 
         <!-- RESUMO DE VALOR TOTAL / DESCONTO -->
-        <div class="rounded-2xl bg-gradient-to-r from-nexa-bg via-emerald-950/25 to-nexa-bg border border-emerald-500/30 p-4 space-y-2">
+        <div class="rounded-2xl bg-gradient-to-r from-nexa-bg via-red-950/30 to-nexa-bg border border-red-800/40 p-4 space-y-2">
           <div id="order-discount-breakdown" class="hidden space-y-1 pb-2 border-b border-white/[0.08] text-xs">
-            <div class="flex items-center justify-between text-slate-400">
+            <div class="flex items-center justify-between text-zinc-400">
               <span>Subtotal dos produtos</span>
-              <span id="order-subtotal-preview" class="font-mono font-semibold text-slate-300">R$ 0,00</span>
+              <span id="order-subtotal-preview" class="font-mono font-semibold text-zinc-300">R$ 0,00</span>
             </div>
             <div class="flex items-center justify-between text-emerald-300">
               <span class="font-semibold">Desconto Dinheiro Limpo (20%)</span>
@@ -761,14 +706,14 @@
 
           <div class="flex items-center justify-between gap-3">
             <div>
-              <span id="order-total-heading" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">Valor Total do Pedido</span>
-              <span id="order-total-items-label" class="text-[11px] text-slate-500">0 unidades selecionadas</span>
+              <span id="order-total-heading" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Valor Total do Pedido</span>
+              <span id="order-total-items-label" class="text-[11px] text-zinc-500">0 unidades selecionadas</span>
             </div>
             <span id="order-grand-total" class="text-xl sm:text-2xl font-extrabold font-mono text-emerald-400">R$ 0,00</span>
           </div>
         </div>
 
-        <div id="order-form-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5"></div>
+        <div id="order-form-error" class="hidden text-xs text-red-200 bg-red-950/60 border border-red-700/40 rounded-xl px-3.5 py-2.5"></div>
 
         <!-- BOTÕES DE FINALIZAÇÃO -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -776,8 +721,8 @@
             <i data-lucide="file-edit" class="w-4 h-4 text-amber-400"></i>
             <span>SALVAR RASCUNHO</span>
           </button>
-          <button type="button" id="btn-approve-order" class="nexa-btn-emerald py-3 text-xs sm:text-sm font-bold uppercase tracking-wide">
-            <i data-lucide="printer" class="w-4 h-4"></i>
+          <button type="button" id="btn-approve-order" class="nexa-btn-primary py-3 text-xs sm:text-sm font-bold uppercase tracking-wide">
+            <i data-lucide="image" class="w-4 h-4"></i>
             <span>APROVAR PEDIDO</span>
           </button>
         </div>
@@ -786,68 +731,76 @@
   </div>
 
   <!-- ===================================================== -->
-  <!-- MODAL: IMPRESSORA TÉRMICA & RELATÓRIO OFICIAL         -->
+  <!-- MODAL: IMPRESSORA & COMPROVANTE EM IMAGEM (FIVEM)     -->
   <!-- ===================================================== -->
-  <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/88 backdrop-blur-md p-3 sm:p-5 overflow-y-auto">
     <div class="w-full max-w-md my-auto relative">
-      <button type="button" data-close-modal="receipt-modal" class="no-print absolute -top-2 -right-1 sm:-right-3 z-20 w-9 h-9 rounded-full bg-nexa-elevated border border-white/15 text-slate-300 hover:text-white flex items-center justify-center shadow-lg">
+      <button type="button" data-close-modal="receipt-modal" class="absolute -top-2 -right-1 sm:-right-3 z-20 w-9 h-9 rounded-full bg-nexa-elevated border border-red-800/40 text-zinc-300 hover:text-white flex items-center justify-center shadow-lg">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
 
-      <!-- Cabeçote da Impressora Térmica -->
-      <div class="printer-housing no-print">
+      <!-- Cabeçote da Impressora -->
+      <div class="printer-housing">
         <div class="flex items-center justify-between mb-2.5">
           <div class="flex items-center gap-2">
             <span id="printer-led" class="printer-led printing"></span>
-            <span id="printer-status-text" class="text-[11px] font-mono font-semibold uppercase tracking-widest text-cyan-300">Imprimindo comprovante...</span>
+            <span id="printer-status-text" class="text-[11px] font-mono font-semibold uppercase tracking-widest text-red-400">Gerando comprovante...</span>
           </div>
-          <span class="text-[10px] font-mono text-slate-500">CAPONE-POS 80MM</span>
+          <span class="text-[10px] font-mono text-nexa-gold/80">CAPONE-POS</span>
         </div>
         <div class="printer-slot">
           <div id="printer-scan-beam" class="printer-scan-beam"></div>
         </div>
       </div>
 
-      <!-- Área do Papel Térmico -->
+      <!-- Imagem PNG Gerada do Comprovante -->
       <div class="printer-paper-stage">
-        <div id="thermal-paper" class="thermal-paper">
-          <div class="thermal-content font-mono text-[12px] leading-relaxed text-slate-900" id="receipt-paper-body">
-            <!-- Preenchido dinamicamente com dados REAIS do banco -->
-          </div>
-          <div class="thermal-serrated-edge"></div>
+        <div id="receipt-image-wrap" class="receipt-image-wrap">
+          <img id="receipt-rendered-img" src="" alt="Comprovante de Venda Família Capone" class="w-full h-auto block select-all" />
         </div>
       </div>
 
-      <!-- Link Gerado do Comprovante -->
-      <div id="receipt-share-box" class="hidden no-print mt-3 p-3 rounded-xl bg-nexa-surface/95 border border-indigo-500/35 space-y-2">
-        <div class="flex items-center justify-between text-[11px] font-semibold text-indigo-300">
+      <!-- Link Gerado (opcional) -->
+      <div id="receipt-share-box" class="hidden mt-3 p-3 rounded-xl bg-nexa-surface/95 border border-red-800/40 space-y-2">
+        <div class="flex items-center justify-between text-[11px] font-semibold text-red-300">
           <span class="flex items-center gap-1.5">
             <i data-lucide="link" class="w-3.5 h-3.5"></i>
             <span>Link do comprovante copiado!</span>
           </span>
-          <a id="receipt-share-open" href="#" target="_blank" rel="noopener noreferrer" class="text-cyan-300 hover:text-cyan-200 underline flex items-center gap-1">
+          <a id="receipt-share-open" href="#" target="_blank" rel="noopener noreferrer" class="text-nexa-gold hover:underline flex items-center gap-1">
             <span>Abrir</span>
             <i data-lucide="external-link" class="w-3 h-3"></i>
           </a>
         </div>
         <div class="flex items-center gap-2">
-          <input id="receipt-share-url" type="text" readonly class="nexa-input py-1.5 text-[11px] font-mono text-slate-200 flex-1" />
-          <button type="button" id="btn-copy-share-url" class="nexa-btn-secondary px-3 py-1.5 text-xs shrink-0" title="Copiar novamente">
+          <input id="receipt-share-url" type="text" readonly class="nexa-input py-1.5 text-[11px] font-mono text-zinc-200 flex-1" />
+          <button type="button" id="btn-copy-share-url" class="nexa-btn-secondary px-3 py-1.5 text-xs shrink-0" title="Copiar link novamente">
             <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
           </button>
         </div>
       </div>
 
-      <!-- Ações do Relatório -->
-      <div id="receipt-actions" class="no-print mt-4 grid grid-cols-2 gap-2.5 opacity-0 transition-opacity duration-500">
-        <button type="button" id="btn-receipt-share" class="nexa-btn-emerald py-2.5 text-xs font-semibold">
-          <i data-lucide="share-2" class="w-4 h-4"></i>
-          <span>Compartilhar Link</span>
+      <!-- Ações do Comprovante em Imagem -->
+      <div id="receipt-actions" class="mt-4 space-y-2.5 opacity-0 transition-opacity duration-500">
+        <button type="button" id="btn-receipt-copy-image" class="nexa-btn-primary w-full py-3 text-xs sm:text-sm font-bold">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+          <span>COPIAR COMPROVANTE (IMAGEM)</span>
         </button>
-        <button type="button" id="btn-receipt-view-order" class="nexa-btn-primary py-2.5 text-xs font-semibold">
-          <i data-lucide="eye" class="w-4 h-4"></i>
-          <span>Visualizar pedido</span>
-        </button>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="btn-receipt-download-image" class="nexa-btn-secondary py-2 text-[11px] font-semibold">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Salvar PNG</span>
+          </button>
+          <button type="button" id="btn-receipt-share" class="nexa-btn-secondary py-2 text-[11px] font-semibold">
+            <i data-lucide="link" class="w-3.5 h-3.5 text-red-400"></i>
+            <span>Link</span>
+          </button>
+          <button type="button" id="btn-receipt-view-order" class="nexa-btn-secondary py-2 text-[11px] font-semibold">
+            <i data-lucide="eye" class="w-3.5 h-3.5 text-zinc-300"></i>
+            <span>Detalhes</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -855,12 +808,12 @@
   <!-- ===================================================== -->
   <!-- MODAL: VISUALIZAR PEDIDO + AUDITORIA                  -->
   <!-- ===================================================== -->
-  <div id="order-detail-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+  <div id="order-detail-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="nexa-modal-sheet w-full sm:max-w-lg max-h-[90vh] flex flex-col">
       <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
         <div>
           <h3 id="detail-order-title" class="text-base font-bold text-white">Detalhes do Pedido</h3>
-          <p id="detail-order-subtitle" class="text-[11px] text-slate-400"></p>
+          <p id="detail-order-subtitle" class="text-[11px] text-zinc-400"></p>
         </div>
         <button type="button" data-close-modal="order-detail-modal" class="nexa-icon-close">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -874,9 +827,9 @@
   <!-- MODAL: CANCELAR PEDIDO (AUDITADO — ADM)               -->
   <!-- ===================================================== -->
   <div id="cancel-order-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="nexa-card w-full max-w-md rounded-2xl p-5 space-y-4">
+    <div class="nexa-card w-full max-w-md rounded-2xl p-5 space-y-4 border-red-800/40">
       <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2 text-rose-400">
+        <div class="flex items-center gap-2 text-red-400">
           <i data-lucide="alert-triangle" class="w-5 h-5"></i>
           <h3 class="text-base font-bold text-white">Cancelar Pedido</h3>
         </div>
@@ -884,7 +837,7 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p id="cancel-order-info" class="text-xs text-slate-400 leading-relaxed"></p>
+      <p id="cancel-order-info" class="text-xs text-zinc-400 leading-relaxed"></p>
       <form id="cancel-order-form" class="space-y-3">
         <input type="hidden" id="cancel-order-id" />
         <div>
@@ -902,7 +855,7 @@
   <!-- ===================================================== -->
   <!-- MODAL: CADASTRO / EDIÇÃO DE PRODUTO (ADM)             -->
   <!-- ===================================================== -->
-  <div id="product-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+  <div id="product-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="nexa-modal-sheet w-full sm:max-w-md max-h-[90vh] flex flex-col">
       <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
         <h3 id="product-modal-title" class="text-base font-bold text-white">Novo Produto</h3>
@@ -915,7 +868,7 @@
         <input type="hidden" id="product-id" />
         <div>
           <label for="product-name" class="nexa-label">Nome do produto *</label>
-          <input id="product-name" type="text" required placeholder="Ex: Kit Tático Premium" class="nexa-input" />
+          <input id="product-name" type="text" required placeholder="Ex: Fuzil de Assalto" class="nexa-input" />
         </div>
         <div>
           <label for="product-desc" class="nexa-label">Descrição</label>
@@ -923,7 +876,7 @@
         </div>
         <div>
           <label for="product-price" class="nexa-label">Valor individual (R$) *</label>
-          <input id="product-price" type="number" step="0.01" min="0" required placeholder="150.00" class="nexa-input font-mono" />
+          <input id="product-price" type="number" step="0.01" min="0" required placeholder="140000" class="nexa-input font-mono" />
         </div>
         <div>
           <label for="product-image-url" class="nexa-label">Imagem do produto (opcional — URL ou envio)</label>
@@ -935,12 +888,12 @@
             </label>
           </div>
         </div>
-        <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-          <input id="product-active" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-500" />
-          <span>Produto ativo (disponível no formulário de vendas)</span>
+        <label class="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
+          <input id="product-active" type="checkbox" checked class="w-4 h-4 rounded accent-red-600" />
+          <span>Produto ativo (disponível nas vendas)</span>
         </label>
 
-        <div id="product-form-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5"></div>
+        <div id="product-form-error" class="hidden text-xs text-red-200 bg-red-950/60 border border-red-700/40 rounded-xl px-3.5 py-2.5"></div>
 
         <div class="flex gap-2 pt-2">
           <button type="button" data-close-modal="product-modal" class="nexa-btn-secondary flex-1 py-2.5 text-xs font-semibold">Cancelar</button>
@@ -953,7 +906,7 @@
   <!-- ===================================================== -->
   <!-- MODAL: CADASTRO / EDIÇÃO DE MEMBRO (ADM)              -->
   <!-- ===================================================== -->
-  <div id="member-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+  <div id="member-modal" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="nexa-modal-sheet w-full sm:max-w-md max-h-[90vh] flex flex-col">
       <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
         <h3 id="member-modal-title" class="text-base font-bold text-white">Novo Membro</h3>
@@ -966,16 +919,16 @@
         <input type="hidden" id="member-id" />
         <div>
           <label for="member-fullname" class="nexa-label">Nome completo *</label>
-          <input id="member-fullname" type="text" required placeholder="Ex: Rafael Oliveira" class="nexa-input" />
+          <input id="member-fullname" type="text" required placeholder="Ex: Rafael Capone" class="nexa-input" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label for="member-job" class="nexa-label">Cargo / Função *</label>
-            <input id="member-job" type="text" required placeholder="Ex: Executivo de Vendas" class="nexa-input" />
+            <input id="member-job" type="text" required placeholder="Ex: Capo / Soldado" class="nexa-input" />
           </div>
           <div>
             <label for="member-username" class="nexa-label">Nome de usuário *</label>
-            <input id="member-username" type="text" required placeholder="ex: rafael.vendas" class="nexa-input" />
+            <input id="member-username" type="text" required placeholder="ex: rafael.capone" class="nexa-input" />
           </div>
         </div>
 
@@ -987,8 +940,8 @@
         <div>
           <label for="member-role" class="nexa-label">Permissão de acesso *</label>
           <select id="member-role" class="nexa-input">
-            <option value="MEMBER">MEMBRO — Vendas, Dashboard e Registro</option>
-            <option value="ADMIN">ADMINISTRADOR — Acesso completo ao sistema</option>
+            <option value="MEMBER">MEMBRO — Vendas, Registro e Painel</option>
+            <option value="ADMIN">ADMINISTRADOR — Acesso completo</option>
           </select>
         </div>
 
@@ -1003,12 +956,12 @@
           </div>
         </div>
 
-        <label class="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-          <input id="member-active" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-500" />
+        <label class="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
+          <input id="member-active" type="checkbox" checked class="w-4 h-4 rounded accent-red-600" />
           <span>Conta ativa</span>
         </label>
 
-        <div id="member-form-error" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl px-3.5 py-2.5"></div>
+        <div id="member-form-error" class="hidden text-xs text-red-200 bg-red-950/60 border border-red-700/40 rounded-xl px-3.5 py-2.5"></div>
 
         <div class="flex gap-2 pt-2">
           <button type="button" data-close-modal="member-modal" class="nexa-btn-secondary flex-1 py-2.5 text-xs font-semibold">Cancelar</button>
@@ -1022,14 +975,14 @@
   <!-- MODAL: REDEFINIR SENHA DE MEMBRO (ADM)                -->
   <!-- ===================================================== -->
   <div id="reset-pass-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="nexa-card w-full max-w-sm rounded-2xl p-5 space-y-4">
+    <div class="nexa-card w-full max-w-sm rounded-2xl p-5 space-y-4 border-red-800/40">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Redefinir Senha</h3>
         <button type="button" data-close-modal="reset-pass-modal" class="nexa-icon-close">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <p id="reset-pass-target" class="text-xs text-slate-400"></p>
+      <p id="reset-pass-target" class="text-xs text-zinc-400"></p>
       <form id="reset-pass-form" class="space-y-3">
         <input type="hidden" id="reset-pass-user-id" />
         <div>
@@ -1045,7 +998,7 @@
   </div>
 
   <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="no-print fixed top-4 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:w-80 pointer-events-none"></div>
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-[60] flex flex-col gap-2 sm:w-80 pointer-events-none"></div>
 
   <script type="module" src="/js/app.js"></script>
 </body>

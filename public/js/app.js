@@ -3,12 +3,12 @@ import { getGreeting, renderAvatarHtml, showToast, refreshIcons } from "./utils.
 import { initReceiptControls } from "./receipt.js";
 import { initDashboard, loadDashboard } from "./dashboard.js";
 import { initSales, loadOrders, openOrderFormModal, openOrderDetailModal, setSalesUser } from "./sales.js";
-import { initRegistro, loadRegistro } from "./registro.js";
+import { initRegistro, loadRegistro, updatePendingBadges } from "./registro.js";
 import { initAdmin, loadAdminSection, setAdminCurrentUser } from "./admin.js";
 
 const state = {
   user: null,
-  currentView: "dashboard"
+  currentView: "vendas" // Tela inicial limpa direto em Vendas para pedidos rápidos
 };
 
 function showScreen(screenId) {
@@ -34,14 +34,6 @@ function applyUserSession(user) {
     el.classList.toggle("hidden", !isAdmin);
   });
 
-  // Ajusta grid de atalhos no dashboard (2 colunas p/ membro, 3 colunas p/ adm)
-  const menuCards = document.getElementById("main-menu-cards");
-  if (menuCards) {
-    menuCards.className = isAdmin
-      ? "grid grid-cols-2 sm:grid-cols-3 gap-3"
-      : "grid grid-cols-2 gap-3";
-  }
-
   // Cabeçalho do usuário
   document.getElementById("header-avatar-wrap").innerHTML = renderAvatarHtml(user.avatarUrl, user.fullName, "w-9 h-9 text-xs");
   document.getElementById("header-user-name").textContent = user.fullName;
@@ -52,23 +44,44 @@ function applyUserSession(user) {
   if (rolePill) {
     rolePill.textContent = isAdmin ? "ADM" : "MEMBRO";
     rolePill.className = isAdmin
-      ? "hidden sm:inline-flex text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-      : "hidden sm:inline-flex text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-indigo-500/15 text-indigo-300 border border-indigo-500/30";
+      ? "hidden sm:inline-flex text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-red-950/70 text-red-300 border border-red-700/50"
+      : "hidden sm:inline-flex text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-zinc-800/80 text-zinc-300 border border-white/10";
   }
 
   showScreen("app");
-  navigateTo(state.currentView === "admin" && !isAdmin ? "dashboard" : state.currentView);
+  navigateTo(state.currentView === "admin" && !isAdmin ? "vendas" : state.currentView);
   refreshIcons();
+}
+
+async function syncPendingIndicator() {
+  try {
+    const data = await apiRequest("/api/orders?status=APROVADO&paymentStatus=pending&limit=100");
+    const count = (data.orders || []).length;
+    updatePendingBadges(count);
+
+    const banner = document.getElementById("sales-pending-banner");
+    const text = document.getElementById("sales-pending-text");
+    if (banner && text) {
+      if (count > 0) {
+        text.textContent = `${count} ${count === 1 ? "pedido aguardando" : "pedidos aguardando"} entrega e pagamento`;
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+  } catch (_) {
+    // ignore
+  }
 }
 
 async function navigateTo(view) {
   if (view === "admin" && (!state.user || state.user.role !== "ADMIN")) {
     showToast("Acesso restrito a administradores.", "warning");
-    view = "dashboard";
+    view = "vendas";
   }
 
   state.currentView = view;
-  const views = ["dashboard", "vendas", "registro", "admin"];
+  const views = ["vendas", "registro", "dashboard", "admin"];
   views.forEach((v) => {
     document.getElementById(`view-${v}`)?.classList.toggle("hidden", v !== view);
   });
@@ -83,19 +96,19 @@ async function navigateTo(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   refreshIcons();
 
-  if (view === "dashboard") {
-    await loadDashboard();
-  } else if (view === "vendas") {
-    await loadOrders();
+  if (view === "vendas") {
+    await Promise.all([loadOrders(), syncPendingIndicator()]);
   } else if (view === "registro") {
     await loadRegistro();
+  } else if (view === "dashboard") {
+    await loadDashboard();
   } else if (view === "admin") {
     await loadAdminSection();
   }
 }
 
 async function refreshAllSalesViews() {
-  await Promise.all([loadDashboard(), loadOrders(), loadRegistro()]);
+  await Promise.all([loadOrders(), loadRegistro(), loadDashboard(), syncPendingIndicator()]);
 }
 
 async function refreshCurrentUser() {
@@ -134,7 +147,6 @@ function bindGlobalModals() {
 }
 
 function bindAuthForms() {
-  // Toggle visibilidade senha login
   document.getElementById("toggle-login-pass")?.addEventListener("click", () => {
     const input = document.getElementById("login-password");
     const icon = document.querySelector("#toggle-login-pass i");
@@ -145,7 +157,6 @@ function bindAuthForms() {
     refreshIcons();
   });
 
-  // Upload foto no setup inicial
   document.getElementById("setup-avatar-file")?.addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -160,7 +171,6 @@ function bindAuthForms() {
     }
   });
 
-  // Login submit
   document.getElementById("login-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errorEl = document.getElementById("login-error");
@@ -176,7 +186,7 @@ function bindAuthForms() {
         body: { username, password }
       });
       document.getElementById("login-form").reset();
-      state.currentView = "dashboard";
+      state.currentView = "vendas";
       applyUserSession(data.user);
       showToast(`Bem-vindo(a), ${data.user.fullName}!`, "success");
     } catch (err) {
@@ -187,7 +197,6 @@ function bindAuthForms() {
     }
   });
 
-  // Setup inicial (primeiro ADM)
   document.getElementById("setup-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const errorEl = document.getElementById("setup-error");
@@ -215,7 +224,7 @@ function bindAuthForms() {
         }
       });
       document.getElementById("setup-form").reset();
-      state.currentView = "dashboard";
+      state.currentView = "vendas";
       applyUserSession(data.user);
       showToast("Conta administradora criada com sucesso!", "success");
     } catch (err) {
@@ -226,7 +235,6 @@ function bindAuthForms() {
     }
   });
 
-  // Logout
   document.getElementById("btn-logout")?.addEventListener("click", async () => {
     try {
       await apiRequest("/api/auth/logout", { method: "POST" });
@@ -234,7 +242,7 @@ function bindAuthForms() {
       // ignore
     }
     state.user = null;
-    state.currentView = "dashboard";
+    state.currentView = "vendas";
     showAuthMode("login");
     showToast("Sessão encerrada com segurança.", "info");
   });

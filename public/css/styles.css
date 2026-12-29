@@ -1,11 +1,13 @@
 :root {
-  --nexa-bg: #090b10;
-  --nexa-surface: #111622;
-  --nexa-elevated: #171e2e;
-  --nexa-border: rgba(255, 255, 255, 0.08);
-  --nexa-indigo: #6366f1;
-  --nexa-cyan: #06b6d4;
-  --nexa-emerald: #10b981;
+  --capone-bg: #060608;
+  --capone-surface: #0f0f13;
+  --capone-elevated: #16161c;
+  --capone-border: rgba(255, 255, 255, 0.075);
+  --capone-crimson: #991b1b;
+  --capone-crimson-bright: #b91c1c;
+  --capone-crimson-glow: rgba(185, 28, 28, 0.35);
+  --capone-gold: #c8a46b;
+  --capone-emerald: #10b981;
 }
 
 * {
@@ -16,7 +18,23 @@
 html, body {
   max-width: 100%;
   overflow-x: hidden;
-  background-color: var(--nexa-bg);
+  background-color: var(--capone-bg);
+}
+
+.font-brand {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+/* Linha carmesim discreta no topo da página */
+.capone-top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #7f1d1d 22%, #dc2626 50%, #7f1d1d 78%, transparent 100%);
+  z-index: 70;
+  pointer-events: none;
 }
 
 /* Scrollbar discreta */
@@ -28,75 +46,58 @@ html, body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(185, 28, 28, 0.28);
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(185, 28, 28, 0.5);
 }
 
-/* Marca & Glows */
-.nexa-logo-mark {
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #06b6d4 100%);
-}
-
+/* Glows sutis Preto + Vermelho Escuro */
 .auth-glow-top {
   position: absolute;
-  top: -120px;
+  top: -130px;
   left: 50%;
   transform: translateX(-50%);
-  width: 480px;
-  height: 280px;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(6, 182, 212, 0.06) 55%, transparent 75%);
-  pointer-events: none;
-  filter: blur(20px);
-}
-
-.auth-glow-bottom {
-  position: absolute;
-  bottom: -140px;
-  right: -80px;
-  width: 360px;
-  height: 280px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, transparent 70%);
+  width: 520px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(153, 27, 27, 0.28) 0%, rgba(127, 29, 29, 0.08) 55%, transparent 75%);
   pointer-events: none;
   filter: blur(24px);
 }
 
-/* Cards */
+.auth-glow-bottom {
+  position: absolute;
+  bottom: -150px;
+  right: -90px;
+  width: 380px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(127, 29, 29, 0.16) 0%, transparent 70%);
+  pointer-events: none;
+  filter: blur(28px);
+}
+
+/* Cards Noir Capone */
 .nexa-card {
-  background: linear-gradient(180deg, rgba(23, 30, 46, 0.72) 0%, rgba(17, 22, 34, 0.92) 100%);
-  border: 1px solid var(--nexa-border);
-  box-shadow: 0 12px 30px -15px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, rgba(22, 22, 28, 0.84) 0%, rgba(15, 15, 19, 0.96) 100%);
+  border: 1px solid var(--capone-border);
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.82);
 }
 
 .nexa-kpi-card {
-  background: linear-gradient(180deg, rgba(23, 30, 46, 0.78) 0%, rgba(17, 22, 34, 0.95) 100%);
-  border: 1px solid var(--nexa-border);
+  background: linear-gradient(180deg, rgba(22, 22, 28, 0.86) 0%, rgba(14, 14, 18, 0.97) 100%);
+  border: 1px solid var(--capone-border);
   border-radius: 1rem;
   padding: 1rem;
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
-
 .nexa-kpi-card:hover {
-  border-color: rgba(99, 102, 241, 0.3);
+  border-color: rgba(185, 28, 28, 0.42);
 }
 
-.nexa-menu-tile {
-  background: linear-gradient(180deg, rgba(23, 30, 46, 0.75) 0%, rgba(17, 22, 34, 0.95) 100%);
-  border: 1px solid var(--nexa-border);
-  border-radius: 1rem;
-  padding: 0.9rem 1rem;
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  transition: all 0.2s ease;
-}
-
-.nexa-menu-tile:hover {
-  border-color: rgba(99, 102, 241, 0.4);
-  transform: translateY(-1px);
-  background: rgba(23, 30, 46, 0.95);
+.capone-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(185, 28, 28, 0.45), rgba(200, 164, 107, 0.25), rgba(185, 28, 28, 0.45), transparent);
 }
 
 /* Formulários */
@@ -105,35 +106,35 @@ html, body {
   font-size: 0.7rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #94a3b8;
+  letter-spacing: 0.06em;
+  color: #a1a1aa;
   margin-bottom: 0.4rem;
 }
 
 .nexa-input {
   width: 100%;
-  background: rgba(9, 11, 16, 0.75);
+  background: rgba(6, 6, 8, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
   padding: 0.65rem 0.85rem;
   font-size: 0.875rem;
-  color: #f8fafc;
+  color: #fafafa;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .nexa-input:focus {
-  border-color: rgba(99, 102, 241, 0.75);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+  border-color: rgba(185, 28, 28, 0.8);
+  box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.25);
 }
 
 .nexa-input::placeholder {
-  color: #64748b;
+  color: #52525b;
 }
 
 select.nexa-input option {
-  background-color: #111622;
-  color: #f8fafc;
+  background-color: #0f0f13;
+  color: #fafafa;
 }
 
 /* Cards de seleção (Forma de pagamento / Foi pago) */
@@ -142,14 +143,14 @@ select.nexa-input option {
   cursor: pointer;
 }
 .nexa-choice-card .choice-box {
-  background: rgba(9, 11, 16, 0.72);
+  background: rgba(6, 6, 8, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.85rem;
   padding: 0.7rem 0.85rem;
   transition: all 0.18s ease;
 }
 .nexa-choice-card:hover .choice-box {
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: rgba(185, 28, 28, 0.45);
 }
 
 /* Botões */
@@ -159,14 +160,15 @@ select.nexa-input option {
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
   color: #ffffff;
-  border: 1px solid rgba(129, 140, 248, 0.35);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  box-shadow: 0 10px 24px -10px rgba(185, 28, 28, 0.65);
   transition: all 0.2s ease;
   cursor: pointer;
 }
 .nexa-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
   transform: translateY(-1px);
 }
 .nexa-btn-primary:disabled {
@@ -180,15 +182,15 @@ select.nexa-input option {
   justify-content: center;
   gap: 0.5rem;
   border-radius: 0.75rem;
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
   color: #ffffff;
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.5);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.45);
   transition: all 0.2s ease;
   cursor: pointer;
 }
 .nexa-btn-emerald:hover:not(:disabled) {
-  filter: brightness(1.08);
+  filter: brightness(1.1);
   transform: translateY(-1px);
 }
 .nexa-btn-emerald:disabled {
@@ -202,14 +204,15 @@ select.nexa-input option {
   justify-content: center;
   gap: 0.45rem;
   border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.045);
+  color: #e4e4e7;
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: all 0.18s ease;
   cursor: pointer;
 }
 .nexa-btn-secondary:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(185, 28, 28, 0.16);
+  border-color: rgba(185, 28, 28, 0.35);
   color: #ffffff;
 }
 
@@ -219,14 +222,14 @@ select.nexa-input option {
   justify-content: center;
   gap: 0.45rem;
   border-radius: 0.75rem;
-  background: rgba(239, 68, 68, 0.15);
+  background: rgba(153, 27, 27, 0.22);
   color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  border: 1px solid rgba(220, 38, 38, 0.4);
   transition: all 0.18s ease;
   cursor: pointer;
 }
 .nexa-btn-danger:hover {
-  background: rgba(239, 68, 68, 0.28);
+  background: rgba(185, 28, 28, 0.38);
   color: #ffffff;
 }
 
@@ -250,11 +253,11 @@ select.nexa-input option {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #94a3b8;
+  color: #a1a1aa;
   transition: all 0.15s ease;
 }
 .nexa-icon-close:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(185, 28, 28, 0.2);
   color: #ffffff;
 }
 
@@ -263,21 +266,22 @@ select.nexa-input option {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.5rem 0.85rem;
+  padding: 0.5rem 0.9rem;
   border-radius: 0.7rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #a1a1aa;
+  border: 1px solid transparent;
   transition: all 0.18s ease;
 }
 .nav-desktop-btn:hover {
-  color: #f8fafc;
-  background: rgba(255, 255, 255, 0.05);
+  color: #fafafa;
+  background: rgba(255, 255, 255, 0.045);
 }
 .nav-desktop-btn.active {
   color: #ffffff;
-  background: rgba(99, 102, 241, 0.18);
-  border: 1px solid rgba(99, 102, 241, 0.35);
+  background: rgba(153, 27, 27, 0.26);
+  border-color: rgba(220, 38, 38, 0.45);
 }
 
 .nav-mobile-btn {
@@ -290,12 +294,12 @@ select.nexa-input option {
   border-radius: 0.75rem;
   font-size: 0.68rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #a1a1aa;
   transition: all 0.18s ease;
 }
 .nav-mobile-btn.active {
-  color: #818cf8;
-  background: rgba(99, 102, 241, 0.14);
+  color: #f87171;
+  background: rgba(153, 27, 27, 0.24);
 }
 
 /* Pills & Subtabs */
@@ -304,26 +308,26 @@ select.nexa-input option {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.42rem 0.8rem;
+  padding: 0.42rem 0.85rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #a1a1aa;
   background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.075);
   transition: all 0.18s ease;
   cursor: pointer;
 }
 .period-pill:hover,
 .status-tab:hover {
   color: #ffffff;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.08);
 }
 .period-pill.active,
 .status-tab.active {
   color: #ffffff;
-  background: rgba(99, 102, 241, 0.22);
-  border-color: rgba(99, 102, 241, 0.55);
+  background: rgba(153, 27, 27, 0.34);
+  border-color: rgba(220, 38, 38, 0.6);
 }
 
 .admin-subtab {
@@ -334,8 +338,9 @@ select.nexa-input option {
   border-radius: 0.75rem;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: #a1a1aa;
   white-space: nowrap;
+  border: 1px solid transparent;
   transition: all 0.18s ease;
 }
 .admin-subtab:hover {
@@ -344,22 +349,22 @@ select.nexa-input option {
 }
 .admin-subtab.active {
   color: #ffffff;
-  background: rgba(99, 102, 241, 0.2);
-  border: 1px solid rgba(99, 102, 241, 0.4);
+  background: rgba(153, 27, 27, 0.28);
+  border-color: rgba(220, 38, 38, 0.45);
 }
 
 /* Modal Sheet (Mobile Bottom Sheet -> Desktop Centered Card) */
 .nexa-modal-sheet {
-  background: #111622;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0f0f13;
+  border: 1px solid rgba(185, 28, 28, 0.26);
   border-radius: 1.25rem 1.25rem 0 0;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 -10px 44px rgba(0, 0, 0, 0.82);
   animation: sheetSlideUp 0.22s ease-out;
 }
 @media (min-width: 640px) {
   .nexa-modal-sheet {
     border-radius: 1.25rem;
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
   }
 }
 
@@ -375,14 +380,14 @@ select.nexa-input option {
 }
 
 /* ===================================================== */
-/* ANIMAÇÃO DA IMPRESSORA TÉRMICA                        */
+/* ANIMAÇÃO DA IMPRESSORA TÉRMICA (COMPROVANTE EM IMAGEM)*/
 /* ===================================================== */
 .printer-housing {
-  background: linear-gradient(180deg, #1e2536 0%, #121723 100%);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, #1b1619 0%, #0d0c0f 100%);
+  border: 1px solid rgba(185, 28, 28, 0.32);
   border-radius: 1rem 1rem 0.5rem 0.5rem;
   padding: 0.9rem 1.1rem 0.75rem;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
   position: relative;
   z-index: 10;
 }
@@ -394,8 +399,8 @@ select.nexa-input option {
   display: inline-block;
 }
 .printer-led.printing {
-  background: #22d3ee;
-  box-shadow: 0 0 10px #22d3ee;
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
   animation: ledBlink 0.45s infinite alternate;
 }
 .printer-led.done {
@@ -405,16 +410,16 @@ select.nexa-input option {
 }
 
 @keyframes ledBlink {
-  from { opacity: 0.35; }
+  from { opacity: 0.3; }
   to { opacity: 1; }
 }
 
 .printer-slot {
   height: 12px;
-  background: #05070b;
+  background: #040406;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.95);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.98);
   position: relative;
   overflow: hidden;
 }
@@ -422,136 +427,54 @@ select.nexa-input option {
 .printer-scan-beam {
   position: absolute;
   inset: 2px auto 2px 0;
-  width: 34%;
+  width: 36%;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+  background: linear-gradient(90deg, transparent, #dc2626, #f87171, transparent);
   opacity: 0;
 }
 .printer-scan-beam.active {
   opacity: 1;
-  animation: scanHead 0.55s ease-in-out infinite alternate;
+  animation: scanHead 0.5s ease-in-out infinite alternate;
 }
 
 @keyframes scanHead {
   from { left: 0%; }
-  to { left: 66%; }
+  to { left: 64%; }
 }
 
 .printer-paper-stage {
-  margin: -6px 14px 0;
+  margin: -6px 10px 0;
   overflow: hidden;
   position: relative;
   z-index: 5;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
 }
 
-.thermal-paper {
-  background: #faf9f5;
-  color: #0f172a;
-  padding: 1.35rem 1.2rem 1.65rem;
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
-  position: relative;
+.receipt-image-wrap {
   transform-origin: top center;
+  border-radius: 0 0 0.75rem 0.75rem;
+  overflow: hidden;
+  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.75);
 }
 
-.thermal-paper.animating {
-  animation: thermalExtrude 2.15s cubic-bezier(0.22, 0.78, 0.25, 1) forwards;
+.receipt-image-wrap.animating {
+  animation: thermalExtrude 1.85s cubic-bezier(0.22, 0.78, 0.25, 1) forwards;
 }
 
 @keyframes thermalExtrude {
   0% {
     transform: translateY(-96%);
   }
-  22% {
-    transform: translateY(-74%);
+  25% {
+    transform: translateY(-72%);
   }
-  44% {
-    transform: translateY(-50%);
+  50% {
+    transform: translateY(-45%);
   }
-  68% {
-    transform: translateY(-24%);
-  }
-  86% {
-    transform: translateY(-8%);
+  75% {
+    transform: translateY(-18%);
   }
   100% {
     transform: translateY(0%);
-  }
-}
-
-.thermal-paper .receipt-line {
-  opacity: 1;
-}
-
-.thermal-paper.animating .receipt-line {
-  opacity: 0;
-  animation: receiptLinePrint 0.28s ease-out forwards;
-  animation-delay: var(--line-delay, 0ms);
-}
-
-@keyframes receiptLinePrint {
-  from {
-    opacity: 0;
-    filter: blur(1.5px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-
-.thermal-serrated-edge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -8px;
-  height: 10px;
-  background-image:
-    linear-gradient(135deg, #faf9f5 50%, transparent 50%),
-    linear-gradient(225deg, #faf9f5 50%, transparent 50%);
-  background-position: 0 0;
-  background-size: 12px 12px;
-  background-repeat: repeat-x;
-}
-
-/* ===================================================== */
-/* IMPRESSÃO REAL (@media print)                         */
-/* ===================================================== */
-@media print {
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-  }
-  body > *:not(#receipt-modal) {
-    display: none !important;
-  }
-  .no-print {
-    display: none !important;
-  }
-  #receipt-modal {
-    position: static !important;
-    display: block !important;
-    background: #ffffff !important;
-    padding: 0 !important;
-  }
-  .printer-paper-stage {
-    margin: 0 !important;
-    overflow: visible !important;
-  }
-  .thermal-paper {
-    box-shadow: none !important;
-    transform: none !important;
-    animation: none !important;
-    width: 80mm !important;
-    margin: 0 auto !important;
-    padding: 8mm 5mm !important;
-    background: #ffffff !important;
-  }
-  .thermal-paper .receipt-line {
-    opacity: 1 !important;
-    animation: none !important;
-  }
-  .thermal-serrated-edge {
-    display: none !important;
   }
 }

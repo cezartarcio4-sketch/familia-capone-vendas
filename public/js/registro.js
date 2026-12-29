@@ -98,7 +98,7 @@ function renderPendingList(orders) {
           <div class="flex flex-wrap items-start justify-between gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-xs font-mono font-bold text-indigo-300 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-md">${escapeHtml(o.orderNumber)}</span>
+                <span class="text-xs font-mono font-bold text-red-300 bg-red-950/60 border border-red-800/40 px-2 py-0.5 rounded-md">${escapeHtml(o.orderNumber)}</span>
                 ${paymentStatusBadgeHtml(false, o.status)}
                 ${paymentMethodBadgeHtml(o.paymentMethod)}
               </div>
@@ -129,8 +129,8 @@ function renderPendingList(orders) {
               <span>Confirmar Entrega e Pagamento</span>
             </button>
             <button type="button" data-reg-action="receipt" data-id="${o.id}" class="nexa-btn-secondary px-3 py-2.5 text-xs font-semibold">
-              <i data-lucide="printer" class="w-3.5 h-3.5 text-cyan-400"></i>
-              <span>Nota</span>
+              <i data-lucide="image" class="w-3.5 h-3.5 text-red-400"></i>
+              <span>Comprovante</span>
             </button>
             <button type="button" data-reg-action="detail" data-id="${o.id}" class="nexa-btn-secondary px-3 py-2.5 text-xs font-semibold">
               <i data-lucide="eye" class="w-3.5 h-3.5"></i>
@@ -194,7 +194,7 @@ function renderConfirmedList(orders) {
         <button type="button" data-reg-confirmed-id="${o.id}" class="w-full text-left nexa-card hover:border-emerald-500/35 rounded-xl p-3.5 transition flex items-center justify-between gap-3">
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5">
-              <span class="text-[11px] font-mono font-bold text-indigo-300">${escapeHtml(o.orderNumber)}</span>
+              <span class="text-[11px] font-mono font-bold text-red-400">${escapeHtml(o.orderNumber)}</span>
               <span class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(o.factionName)}</span>
               ${paymentMethodBadgeHtml(o.paymentMethod)}
             </div>

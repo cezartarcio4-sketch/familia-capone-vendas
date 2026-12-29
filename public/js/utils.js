@@ -56,13 +56,13 @@ export function renderAvatarHtml(url, fullName, sizeClass = "w-9 h-9 text-xs") {
         class="${sizeClass} rounded-full object-cover"
         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
       />
-      <span style="display:none" class="${sizeClass} rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-white font-bold items-center justify-center">
+      <span style="display:none" class="${sizeClass} rounded-full bg-gradient-to-br from-red-900 to-red-700 text-white font-bold items-center justify-center">
         ${initials}
       </span>
     `;
   }
   return `
-    <span class="${sizeClass} rounded-full bg-gradient-to-br from-indigo-500 to-cyan-500 text-white font-bold flex items-center justify-center">
+    <span class="${sizeClass} rounded-full bg-gradient-to-br from-red-900 to-red-700 text-white font-bold flex items-center justify-center">
       ${initials}
     </span>
   `;
@@ -81,9 +81,9 @@ export function statusBadgeHtml(status) {
 
 export function paymentMethodBadgeHtml(method) {
   if (method === "LIMPO") {
-    return `<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Limpo (-20%)</span>`;
+    return `<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Limpo (-20%)</span>`;
   }
-  return `<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-300 border border-white/10">Dinheiro Sujo</span>`;
+  return `<span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-800/80 text-zinc-300 border border-white/10">Dinheiro Sujo</span>`;
 }
 
 export function paymentStatusBadgeHtml(isPaid, status) {
@@ -100,9 +100,9 @@ export function showToast(message, type = "success") {
 
   const palette = {
     success: "bg-emerald-950/95 border-emerald-500/40 text-emerald-100",
-    error: "bg-rose-950/95 border-rose-500/40 text-rose-100",
+    error: "bg-red-950/95 border-red-600/45 text-red-100",
     warning: "bg-amber-950/95 border-amber-500/40 text-amber-100",
-    info: "bg-slate-900/95 border-indigo-500/40 text-slate-100"
+    info: "bg-zinc-900/95 border-red-800/50 text-zinc-100"
   };
 
   const iconName = {

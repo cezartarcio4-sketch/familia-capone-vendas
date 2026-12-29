@@ -116,8 +116,8 @@ function renderProductsGrid() {
     .map((p) => {
       const imgBlock = p.imageUrl
         ? `<img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" class="w-12 h-12 rounded-xl object-cover border border-white/10 shrink-0" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
-           <div style="display:none" class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 items-center justify-center shrink-0"><i data-lucide="package" class="w-5 h-5"></i></div>`
-        : `<div class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-500/25 text-indigo-300 flex items-center justify-center shrink-0"><i data-lucide="package" class="w-5 h-5"></i></div>`;
+           <div style="display:none" class="w-12 h-12 rounded-xl bg-red-950/60 border border-red-800/40 text-red-300 items-center justify-center shrink-0"><i data-lucide="package" class="w-5 h-5"></i></div>`
+        : `<div class="w-12 h-12 rounded-xl bg-red-950/60 border border-red-800/40 text-red-300 flex items-center justify-center shrink-0"><i data-lucide="package" class="w-5 h-5"></i></div>`;
 
       return `
         <div class="nexa-card rounded-2xl p-4 flex flex-col justify-between gap-3 ${p.active ? "" : "opacity-65"}">
@@ -262,8 +262,8 @@ function renderMembersList() {
       const isSelf = currentAdminUser && currentAdminUser.id === m.id;
       const roleClass =
         m.role === "ADMIN"
-          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-          : "bg-indigo-500/15 text-indigo-300 border-indigo-500/30";
+          ? "bg-red-950/70 text-red-300 border-red-700/50"
+          : "bg-zinc-800/80 text-zinc-300 border-white/10";
 
       return `
         <div class="nexa-card rounded-2xl p-4 space-y-3 ${m.active ? "" : "opacity-65"}">
@@ -274,7 +274,7 @@ function renderMembersList() {
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <h3 class="text-sm font-bold text-white truncate">${escapeHtml(m.fullName)}</h3>
-                ${isSelf ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Você</span>` : ""}
+                ${isSelf ? `<span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">Você</span>` : ""}
               </div>
               <p class="text-xs text-slate-400 truncate">${escapeHtml(m.jobTitle)} • <span class="font-mono text-slate-300">@${escapeHtml(m.username)}</span></p>
               <div class="flex flex-wrap items-center gap-1.5 mt-2">
@@ -295,7 +295,7 @@ function renderMembersList() {
               <span>Editar</span>
             </button>
             <button type="button" data-member-action="reset-pass" data-id="${m.id}" class="nexa-btn-secondary px-3 py-1.5 text-xs font-semibold" title="Redefinir Senha">
-              <i data-lucide="key-round" class="w-3.5 h-3.5 text-cyan-400"></i>
+              <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-400"></i>
               <span>Senha</span>
             </button>
             <button type="button" data-member-action="toggle" data-id="${m.id}" ${isSelf ? "disabled" : ""} class="nexa-btn-secondary px-3 py-1.5 text-xs font-semibold ${isSelf ? "opacity-40 cursor-not-allowed" : ""}" title="${m.active ? "Desativar conta" : "Ativar conta"}">
@@ -461,7 +461,7 @@ async function loadAdminAudit() {
           <div class="nexa-card rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-white/5 border border-white/10 text-indigo-300">${escapeHtml(log.entityType)}</span>
+                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded bg-red-950/60 border border-red-800/40 text-red-300">${escapeHtml(log.entityType)}</span>
                 <span class="font-bold text-white">${escapeHtml(formatActionLabel(log.action))}</span>
               </div>
               ${detailsBits.length ? `<p class="text-[11px] text-slate-300 mt-1 truncate">${escapeHtml(detailsBits.join(" • "))}</p>` : ""}
