@@ -95,34 +95,66 @@ async function getUserBySessionToken(rawToken) {
 
 function isSecureRequest(req) {
   if (process.env.VERCEL) return true;
-  if (req && (req.secure || req.headers["x-forwarded-proto"] === "https")) return true;
+  if (req) {
+    const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+    if (req.secure || forwardedProto === "https") return true;
+  }
   return false;
+}
+
+function getSessionCookieOptions(req = null) {
+  const secure = isSecureRequest(req);
+  if (secure) {
+    // SameSite=None + Secure + Partitioned (CHIPS) permite cookies de sessão dentro do iframe FiveM (cfx-nui-tr_laptop)
+    return {
+      httpOnly: true,
+      sameSite: "none",
+      secure: true,
+      partitioned: true,
+      path: "/"
+    };
+  }
+  return {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: false,
+    path: "/"
+  };
 }
 
 function setSessionCookie(res, rawToken, req = null) {
   res.cookie(SESSION_COOKIE_NAME, rawToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isSecureRequest(req),
-    maxAge: SESSION_TTL_MS,
-    path: "/"
+    ...getSessionCookieOptions(req),
+    maxAge: SESSION_TTL_MS
   });
 }
 
-function clearSessionCookie(res) {
-  res.clearCookie(SESSION_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/"
-  });
+function clearSessionCookie(res, req = null) {
+  res.clearCookie(SESSION_COOKIE_NAME, getSessionCookieOptions(req));
+}
+
+function extractSessionToken(req) {
+  const cookieToken = req?.cookies?.[SESSION_COOKIE_NAME];
+  if (cookieToken && typeof cookieToken === "string") {
+    return cookieToken.trim();
+  }
+  // Fallback autenticado para iframes FiveM CEF que bloqueiam cookies de terceiros
+  const authHeader = String(req?.headers?.authorization || "").trim();
+  if (authHeader.toLowerCase().startsWith("bearer ")) {
+    const bearer = authHeader.slice(7).trim();
+    if (/^[a-f0-9]{64}$/i.test(bearer)) {
+      return bearer;
+    }
+  }
+  return "";
 }
 
 async function requireAuth(req, res, next) {
   try {
-    const token = req.cookies && req.cookies[SESSION_COOKIE_NAME];
+    const token = extractSessionToken(req);
     const user = await getUserBySessionToken(token);
     if (!user) {
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
       return res.status(401).json({ error: "Sessão inválida ou expirada. Faça login novamente." });
     }
     req.user = user;
@@ -148,6 +180,7 @@ module.exports = {
   deleteSessionByToken,
   deleteAllUserSessions,
   getUserBySessionToken,
+  extractSessionToken,
   setSessionCookie,
   clearSessionCookie,
   requireAuth,

@@ -1,8 +1,29 @@
 {
   "version": 2,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self' https://cfx-nui-tr_laptop http://cfx-nui-tr_laptop"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.js" },
     { "source": "/img/(.*)", "destination": "/api/index.js" },
-    { "source": "/comprovante/:token", "destination": "/comprovante.html" }
+    { "source": "/comprovante/:token", "destination": "/comprovante.html" },
+    { "source": "/laptop", "destination": "/index.html" },
+    { "source": "/laptop/(.*)", "destination": "/index.html" }
   ]
 }

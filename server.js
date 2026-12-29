@@ -20,9 +20,21 @@ const HOST = process.env.HOST || "0.0.0.0";
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
+const EXTRA_FRAME_ANCESTORS = String(process.env.ALLOWED_FRAME_ANCESTORS || "")
+  .split(/[,\s]+/)
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+const FRAME_ANCESTORS_CSP = [
+  "'self'",
+  "https://cfx-nui-tr_laptop",
+  "http://cfx-nui-tr_laptop",
+  ...EXTRA_FRAME_ANCESTORS
+].join(" ");
+
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Content-Security-Policy", `frame-ancestors ${FRAME_ANCESTORS_CSP}`);
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   next();
 });
@@ -176,6 +188,10 @@ app.use(express.static(PUBLIC_DIR));
 
 app.get("/comprovante/:token", (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, "comprovante.html"));
+});
+
+app.get("/laptop", (_req, res) => {
+  res.sendFile(path.join(PUBLIC_DIR, "index.html"));
 });
 
 app.use((_req, res) => {

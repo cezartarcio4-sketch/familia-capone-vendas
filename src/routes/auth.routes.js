@@ -1,18 +1,22 @@
 const express = require("express");
 const { queryOne, nowIso, runInTransaction, logAudit } = require("../db");
 const {
-  SESSION_COOKIE_NAME,
   hashPassword,
   verifyPassword,
   createSession,
   deleteSessionByToken,
   getUserBySessionToken,
+  extractSessionToken,
   setSessionCookie,
   clearSessionCookie,
   requireAuth
 } = require("../auth");
 
 const router = express.Router();
+
+function isIframeEmbedRequest(req) {
+  return String(req?.headers?.["x-embed-mode"] || "").toLowerCase() === "iframe";
+}
 
 async function getUserCount(exec = { queryOne }) {
   const row = await exec.queryOne(`SELECT COUNT(*) AS cnt FROM users`);
@@ -23,14 +27,14 @@ router.get("/status", async (req, res, next) => {
   try {
     const count = await getUserCount();
     if (count === 0) {
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
       return res.json({ needsSetup: true, user: null });
     }
 
-    const token = req.cookies && req.cookies[SESSION_COOKIE_NAME];
+    const token = extractSessionToken(req);
     const user = await getUserBySessionToken(token);
     if (!user && token) {
-      clearSessionCookie(res);
+      clearSessionCookie(res, req);
     }
     return res.json({ needsSetup: false, user });
   } catch (err) {
@@ -93,7 +97,11 @@ router.post("/setup", async (req, res, next) => {
     const { rawToken } = await createSession(userId);
     setSessionCookie(res, rawToken, req);
     const user = await getUserBySessionToken(rawToken);
-    return res.status(201).json({ user });
+    const payload = { user };
+    if (isIframeEmbedRequest(req)) {
+      payload.embedToken = rawToken;
+    }
+    return res.status(201).json(payload);
   } catch (err) {
     if (err.message === "SETUP_ALREADY_DONE") {
       return res.status(403).json({ error: "A configuração inicial já foi concluída." });
@@ -139,7 +147,11 @@ router.post("/login", async (req, res, next) => {
       details: { username: row.username }
     });
 
-    return res.json({ user });
+    const payload = { user };
+    if (isIframeEmbedRequest(req)) {
+      payload.embedToken = rawToken;
+    }
+    return res.json(payload);
   } catch (err) {
     return next(err);
   }
@@ -147,12 +159,12 @@ router.post("/login", async (req, res, next) => {
 
 router.post("/logout", async (req, res, next) => {
   try {
-    const token = req.cookies && req.cookies[SESSION_COOKIE_NAME];
+    const token = extractSessionToken(req);
     const user = await getUserBySessionToken(token);
     if (token) {
       await deleteSessionByToken(token);
     }
-    clearSessionCookie(res);
+    clearSessionCookie(res, req);
 
     if (user) {
       await logAudit({
