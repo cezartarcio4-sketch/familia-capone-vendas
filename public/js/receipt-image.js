@@ -36,25 +36,11 @@ function loadBrandLogo() {
   });
 }
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.lineTo(x + w - r, y);
-  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-  ctx.lineTo(x + w, y + h - r);
-  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  ctx.lineTo(x + r, y + h);
-  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-  ctx.lineTo(x, y + r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.closePath();
-}
-
-function drawDashedLine(ctx, x1, x2, y, color = "rgba(255,255,255,0.14)") {
+function drawDashedLine(ctx, x1, x2, y, color = "#94A3B8") {
   ctx.save();
   ctx.strokeStyle = color;
-  ctx.lineWidth = 1.5;
-  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 1.25;
+  ctx.setLineDash([5, 4]);
   ctx.beginPath();
   ctx.moveTo(x1, y);
   ctx.lineTo(x2, y);
@@ -64,12 +50,36 @@ function drawDashedLine(ctx, x1, x2, y, color = "rgba(255,255,255,0.14)") {
 
 function truncateText(ctx, text, maxWidth) {
   const str = String(text ?? "");
+  if (maxWidth <= 20) return str;
   if (ctx.measureText(str).width <= maxWidth) return str;
   let cut = str;
   while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) {
     cut = cut.slice(0, -1);
   }
   return `${cut}…`;
+}
+
+function drawKeyValueRow(ctx, { x, rightX, y, label, value, labelFont, valueFont, labelColor = "#475569", valueColor = "#0F172A" }) {
+  ctx.textAlign = "left";
+  ctx.fillStyle = labelColor;
+  ctx.font = labelFont;
+  ctx.fillText(label, x, y);
+  const labelW = ctx.measureText(label).width;
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = valueColor;
+  ctx.font = valueFont;
+  const maxValW = Math.max(80, rightX - x - labelW - 12);
+  ctx.fillText(truncateText(ctx, value, maxValW), rightX, y);
+}
+
+function getPaymentMethodText(order) {
+  return order.paymentMethod === "LIMPO" ? "Limpo (20% de desconto)" : "Dinheiro Sujo";
+}
+
+function getPaymentStatusText(order) {
+  if (order.status === "CANCELADO") return "CANCELADO";
+  return order.isPaid ? "PAGO" : "PENDENTE (Confirmar na entrega)";
 }
 
 export async function renderReceiptToImage(order) {
@@ -83,269 +93,304 @@ export async function renderReceiptToImage(order) {
   const extraPct = Number(order.extraDiscountPercent || 0);
   const isClean = order.paymentMethod === "LIMPO";
 
-  const W = 760;
-  const padX = 42;
+  // Proporção clássica de bobina térmica 80mm em alta definição (2x)
+  const W = 520;
+  const SCALE = 2;
+  const padX = 28;
+  const rightX = W - padX;
   const contentW = W - padX * 2;
+  const teethH = 12;
 
-  // Altura dinâmica exata conforme itens e descontos
-  const headerH = 210;
-  const metaH = 216;
-  const itemsHeaderH = 44;
-  const itemRowH = 68;
-  const itemsBlockH = itemsHeaderH + Math.max(1, items.length) * itemRowH + 14;
-  const totalsH = hasDiscount ? 196 : 126;
-  const footerH = 76;
-  const H = headerH + metaH + itemsBlockH + totalsH + footerH;
+  // Cálculo exato da altura do papel térmico
+  const logoBlockH = logo ? 64 : 0;
+  const headerH = 28 + logoBlockH + 56; // topo + logo + subtitulo + titulo + divisor
+  const metaRowH = 25;
+  const metaRowsCount = 7;
+  const metaBlockH = 14 + metaRowsCount * metaRowH + 10;
+  const productsHeaderH = 32;
+  const itemBlockH = 92; // nome + qtd + unit + subtotal + respiro
+  const productsBlockH = productsHeaderH + Math.max(1, items.length) * itemBlockH;
+  const dividerSepH = 24;
+  const discountBlockH = hasDiscount ? 50 : 0;
+  const totalBlockH = 44;
+  const footerBlockH = 28;
+
+  const paperBodyH = headerH + metaBlockH + productsBlockH + dividerSepH + discountBlockH + totalBlockH + footerBlockH;
+  const H = paperBodyH + teethH;
 
   const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
   const ctx = canvas.getContext("2d");
+  ctx.scale(SCALE, SCALE);
 
-  // Fundo preto noir com vinheta carmesim sutil
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, "#120A0C");
-  bgGrad.addColorStop(0.26, "#0B0B0F");
-  bgGrad.addColorStop(1, "#070709");
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
+  // Fundo do papel térmico clássico (#FAF9F5) com corte serrilhado embaixo
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(W, 0);
+  ctx.lineTo(W, paperBodyH);
 
-  // Brilho radial carmesim discreto atrás da logo
-  const rad = ctx.createRadialGradient(W / 2, 85, 10, W / 2, 85, 250);
-  rad.addColorStop(0, "rgba(185, 28, 28, 0.28)");
-  rad.addColorStop(1, "rgba(185, 28, 28, 0)");
-  ctx.fillStyle = rad;
-  ctx.fillRect(0, 0, W, 300);
+  // Borda serrilhada realista de impressora térmica (triângulos)
+  const toothW = 13;
+  const numTeeth = Math.floor(W / toothW);
+  const actualToothW = W / numTeeth;
+  for (let i = numTeeth - 1; i >= 0; i--) {
+    const xRight = (i + 1) * actualToothW;
+    const xMid = i * actualToothW + actualToothW / 2;
+    const xLeft = i * actualToothW;
+    ctx.lineTo(xRight, paperBodyH);
+    ctx.lineTo(xMid, paperBodyH + teethH);
+    ctx.lineTo(xLeft, paperBodyH);
+  }
+  ctx.closePath();
 
-  // Moldura externa refinada
-  drawRoundedRect(ctx, 14, 14, W - 28, H - 28, 22);
-  ctx.strokeStyle = "rgba(185, 28, 28, 0.48)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  const paperGrad = ctx.createLinearGradient(0, 0, 0, H);
+  paperGrad.addColorStop(0, "#F3F1EA");
+  paperGrad.addColorStop(0.04, "#FAF9F5");
+  paperGrad.addColorStop(0.95, "#FAF9F5");
+  paperGrad.addColorStop(1, "#F4F2EC");
+  ctx.fillStyle = paperGrad;
+  ctx.fill();
 
-  drawRoundedRect(ctx, 22, 22, W - 44, H - 44, 16);
-  ctx.strokeStyle = "rgba(200, 164, 107, 0.16)";
+  // Sombra sutil no topo onde o papel sai da fenda da impressora
+  const topShadow = ctx.createLinearGradient(0, 0, 0, 18);
+  topShadow.addColorStop(0, "rgba(15, 23, 42, 0.14)");
+  topShadow.addColorStop(1, "rgba(15, 23, 42, 0)");
+  ctx.fillStyle = topShadow;
+  ctx.fillRect(0, 0, W, 18);
+
+  // Contorno bem sutil nas laterais do papel
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.restore();
 
-  // Faixa carmesim superior
-  const topLineGrad = ctx.createLinearGradient(80, 0, W - 80, 0);
-  topLineGrad.addColorStop(0, "rgba(153,27,27,0)");
-  topLineGrad.addColorStop(0.5, "#DC2626");
-  topLineGrad.addColorStop(1, "rgba(153,27,27,0)");
-  ctx.fillStyle = topLineGrad;
-  ctx.fillRect(80, 14, W - 160, 3);
+  const monoRegular = '400 13.5px "JetBrains Mono", monospace';
+  const monoMedium = '500 13.5px "JetBrains Mono", monospace';
+  const monoSemi = '600 13.5px "JetBrains Mono", monospace';
+  const monoBold = '700 13.5px "JetBrains Mono", monospace';
 
-  // Logo Família Capone (object-contain sem cortes)
-  let y = 36;
+  let y = 24;
+
+  // Emblema discreto no topo do cupom
   if (logo) {
-    const maxLogoW = 104;
-    const maxLogoH = 92;
+    const maxLogoW = 64;
+    const maxLogoH = 54;
     const scale = Math.min(maxLogoW / logo.naturalWidth, maxLogoH / logo.naturalHeight);
     const drawW = logo.naturalWidth * scale;
     const drawH = logo.naturalHeight * scale;
     ctx.drawImage(logo, (W - drawW) / 2, y + (maxLogoH - drawH) / 2, drawW, drawH);
+    y += logoBlockH;
   }
 
-  y += 108;
+  // Cabeçalho estilo papel térmico
   ctx.textAlign = "center";
-  ctx.fillStyle = "#FFFFFF";
-  ctx.font = '700 28px "Cinzel", Georgia, serif';
-  ctx.fillText("FAMÍLIA CAPONE", W / 2, y);
+  ctx.fillStyle = "#64748B";
+  ctx.font = '600 11px "JetBrains Mono", monospace';
+  ctx.fillText("FAMÍLIA CAPONE • ROLEPLAY FIVEM", W / 2, y + 10);
 
+  y += 32;
+  ctx.fillStyle = "#0F172A";
+  ctx.font = '800 18px "JetBrains Mono", monospace';
+  ctx.fillText("RELATÓRIO DE VENDA", W / 2, y);
+
+  y += 16;
+  drawDashedLine(ctx, padX, rightX, y, "#94A3B8");
   y += 24;
-  ctx.fillStyle = "#C8A46B";
-  ctx.font = '600 13px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText("ROLEPLAY FIVEM  •  COMPROVANTE DE VENDA", W / 2, y);
 
-  y += 24;
-  drawDashedLine(ctx, padX, W - padX, y, "rgba(185, 28, 28, 0.45)");
-
-  // BLOCO DE METADADOS DO PEDIDO
-  y += 24;
-  drawRoundedRect(ctx, padX, y, contentW, 174, 14);
-  ctx.fillStyle = "rgba(255, 255, 255, 0.032)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.075)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  const payMethodLabel = order.paymentMethod === "LIMPO" ? "Limpo (20% OFF)" : "Dinheiro Sujo";
-  const payStatusLabel =
-    order.status === "CANCELADO"
-      ? "CANCELADO"
-      : order.isPaid
-        ? "PAGO"
-        : "PENDENTE NA ENTREGA";
-  const payStatusColor =
-    order.status === "CANCELADO"
-      ? "#F87171"
-      : order.isPaid
-        ? "#34D399"
-        : "#FBBF24";
-
+  // Metadados do pedido (idêntico ao modelo antigo de papel)
   const statusColor =
     order.status === "APROVADO"
-      ? "#34D399"
+      ? "#047857"
       : order.status === "CANCELADO"
-        ? "#F87171"
-        : "#FBBF24";
+        ? "#BE123C"
+        : "#B45309";
+
+  const paymentColor =
+    order.status === "CANCELADO"
+      ? "#BE123C"
+      : order.isPaid
+        ? "#047857"
+        : "#B45309";
+
+  const dateStr = formatDateTimeBR(order.paidAt || order.approvedAt || order.createdAt);
 
   const metaRows = [
-    ["NÚMERO DO PEDIDO", order.orderNumber || "#000000", "#FFFFFF", true],
-    ["STATUS", order.status || "APROVADO", statusColor, true],
-    ["FACÇÃO / CLIENTE", order.factionName || "—", "#FFFFFF", true],
-    ["RESPONSÁVEL", order.sellerName || "—", "#E4E4E7", false],
-    ["FORMA DE PAGAMENTO", payMethodLabel, order.paymentMethod === "LIMPO" ? "#34D399" : "#E4E4E7", true],
-    ["SITUAÇÃO PAGAMENTO", payStatusLabel, payStatusColor, true],
-    ["DATA E HORÁRIO", formatDateTimeBR(order.paidAt || order.approvedAt || order.createdAt), "#A1A1AA", false]
+    ["Número do pedido:", order.orderNumber || "#000000", "#0F172A", monoBold],
+    ["Status:", order.status || "APROVADO", statusColor, monoBold],
+    ["Forma de pagamento:", getPaymentMethodText(order), isClean ? "#047857" : "#0F172A", monoBold],
+    ["Pagamento:", getPaymentStatusText(order), paymentColor, monoBold],
+    ["Facção/Cliente:", order.factionName || "—", "#0F172A", monoSemi],
+    ["Responsável pelo pedido:", order.sellerName || "—", "#1E293B", monoMedium],
+    ["Data e horário:", dateStr, "#1E293B", monoRegular]
   ];
 
-  // Layout em 2 linhas por par? Não — 7 linhas limpas e legíveis de 22px (cabem perfeitamente!)
-  // Ajusta altura da caixa para 7 * 23 + 22 = 183
-  // Vamos usar spacing de 22.5px dentro de 174px
-  let metaY = y + 25;
-  for (const [label, value, color, bold] of metaRows) {
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#9CA3AF";
-    ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(label, padX + 18, metaY);
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = color;
-    ctx.font = `${bold ? "700" : "500"} 13px "JetBrains Mono", monospace`;
-    ctx.fillText(truncateText(ctx, value, 340), W - padX - 18, metaY);
-    metaY += 22.5;
+  for (const [label, value, valueColor, valueFont] of metaRows) {
+    drawKeyValueRow(ctx, {
+      x: padX,
+      rightX,
+      y,
+      label,
+      value,
+      labelFont: monoRegular,
+      valueFont,
+      labelColor: "#475569",
+      valueColor
+    });
+    y += metaRowH;
   }
 
-  // BLOCO DE PRODUTOS
-  y += 196;
+  // Divisor de Produtos
+  y += 2;
+  drawDashedLine(ctx, padX, rightX, y, "#94A3B8");
+  y += 24;
+
   ctx.textAlign = "left";
-  ctx.fillStyle = "#C8A46B";
-  ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText("PRODUTOS DO PEDIDO", padX, y);
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = "#71717A";
-  ctx.font = '600 12px "JetBrains Mono", monospace';
-  ctx.fillText("SUBTOTAL", W - padX, y);
-
+  ctx.fillStyle = "#1E293B";
+  ctx.font = '800 14px "JetBrains Mono", monospace';
+  ctx.fillText("PRODUTOS:", padX, y);
   y += 14;
-  drawDashedLine(ctx, padX, W - padX, y, "rgba(255, 255, 255, 0.12)");
-  y += 18;
 
+  // Lista de Produtos no padrão clássico do cupom
   for (const item of items) {
-    drawRoundedRect(ctx, padX, y, contentW, 56, 11);
-    ctx.fillStyle = "rgba(255, 255, 255, 0.028)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.06)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
+    y += 14;
     ctx.textAlign = "left";
-    ctx.fillStyle = "#FFFFFF";
-    ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(truncateText(ctx, item.productName, 430), padX + 16, y + 23);
+    ctx.fillStyle = "#0F172A";
+    ctx.font = '700 14.5px "JetBrains Mono", monospace';
+    ctx.fillText(truncateText(ctx, item.productName, contentW), padX, y);
 
-    ctx.fillStyle = "#A1A1AA";
-    ctx.font = '500 12.5px "JetBrains Mono", monospace';
-    ctx.fillText(`Qtd: ${item.quantity}  ×  ${formatBRL(item.unitPriceCents)}`, padX + 16, y + 43);
+    y += 20;
+    drawKeyValueRow(ctx, {
+      x: padX,
+      rightX,
+      y,
+      label: "Quantidade:",
+      value: String(item.quantity),
+      labelFont: monoRegular,
+      valueFont: monoMedium,
+      labelColor: "#475569",
+      valueColor: "#0F172A"
+    });
 
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#F4F4F5";
-    ctx.font = '700 16px "JetBrains Mono", monospace';
-    ctx.fillText(formatBRL(item.subtotalCents), W - padX - 16, y + 34);
+    y += 20;
+    drawKeyValueRow(ctx, {
+      x: padX,
+      rightX,
+      y,
+      label: "Valor unitário:",
+      value: formatBRL(item.unitPriceCents),
+      labelFont: monoRegular,
+      valueFont: monoMedium,
+      labelColor: "#475569",
+      valueColor: "#0F172A"
+    });
 
-    y += itemRowH;
+    y += 20;
+    drawKeyValueRow(ctx, {
+      x: padX,
+      rightX,
+      y,
+      label: "Subtotal:",
+      value: formatBRL(item.subtotalCents),
+      labelFont: monoBold,
+      valueFont: monoBold,
+      labelColor: "#0F172A",
+      valueColor: "#0F172A"
+    });
+
+    y += 18;
   }
 
-  y += 6;
-  drawDashedLine(ctx, padX, W - padX, y, "rgba(185, 28, 28, 0.48)");
+  // Separador clássico tracejado "--------------------------------"
+  drawDashedLine(ctx, padX, rightX, y, "#64748B");
   y += 22;
 
-  // SUBTOTAL E DESCONTO (LIMPO 20% E/OU ADICIONAL %)
+  // Subtotal + Desconto (Limpo 20% e/ou Adicional %)
   if (hasDiscount) {
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#A1A1AA";
-    ctx.font = '600 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText("Subtotal dos produtos", padX + 6, y);
+    drawKeyValueRow(ctx, {
+      x: padX,
+      rightX,
+      y,
+      label: "Subtotal:",
+      value: formatBRL(order.subtotalCents),
+      labelFont: monoRegular,
+      valueFont: monoMedium,
+      labelColor: "#334155",
+      valueColor: "#334155"
+    });
 
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#D4D4D8";
-    ctx.font = '600 15px "JetBrains Mono", monospace';
-    ctx.fillText(formatBRL(order.subtotalCents), W - padX - 6, y);
-
-    y += 26;
-    let discountLabelText = `Desconto Aplicado (${order.discountPercent}%)`;
+    y += 22;
+    let discountLabel = `Desconto (${order.discountPercent}%):`;
     if (isClean && extraPct > 0) {
-      discountLabelText = `Desconto Limpo (20%) + Extra (${extraPct}%) = ${order.discountPercent}%`;
+      discountLabel = `Desconto (${order.discountPercent}% Limpo+Extra):`;
     } else if (isClean) {
-      discountLabelText = `Desconto Dinheiro Limpo (20%)`;
+      discountLabel = `Desconto (${order.discountPercent}% Limpo):`;
     } else if (extraPct > 0) {
-      discountLabelText = `Desconto Adicional (${extraPct}%)`;
+      discountLabel = `Desconto Extra (${extraPct}%):`;
     }
 
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#34D399";
-    ctx.font = '700 13.5px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(truncateText(ctx, discountLabelText, 440), padX + 6, y);
+    drawKeyValueRow(ctx, {
+      x: padX,
+      rightX,
+      y,
+      label: discountLabel,
+      value: `- ${formatBRL(order.discountCents)}`,
+      labelFont: monoBold,
+      valueFont: monoBold,
+      labelColor: "#047857",
+      valueColor: "#047857"
+    });
 
-    ctx.textAlign = "right";
-    ctx.fillStyle = "#34D399";
-    ctx.font = '700 15px "JetBrains Mono", monospace';
-    ctx.fillText(`- ${formatBRL(order.discountCents)}`, W - padX - 6, y);
-
-    y += 24;
+    y += 26;
   }
 
-  // CAIXA DE VALOR TOTAL EM DESTAQUE
-  drawRoundedRect(ctx, padX, y, contentW, 74, 14);
-  const totGrad = ctx.createLinearGradient(padX, y, W - padX, y);
-  totGrad.addColorStop(0, "rgba(127, 29, 29, 0.34)");
-  totGrad.addColorStop(0.5, "rgba(153, 27, 27, 0.22)");
-  totGrad.addColorStop(1, "rgba(16, 185, 129, 0.16)");
-  ctx.fillStyle = totGrad;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(220, 38, 38, 0.55)";
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
+  // VALOR TOTAL em destaque clássico preto sobre papel
+  const totalLabel = hasDiscount ? "VALOR TOTAL C/ DESCONTO:" : "VALOR TOTAL:";
+  const totalValueStr = formatBRL(order.totalCents);
+
+  // Garante encaixe perfeito mesmo para valores altos de Roleplay
+  let totalFontSize = 18;
+  ctx.font = `800 ${totalFontSize}px "JetBrains Mono", monospace`;
+  while (
+    totalFontSize > 13 &&
+    ctx.measureText(totalLabel).width + ctx.measureText(totalValueStr).width + 14 > contentW
+  ) {
+    totalFontSize -= 1;
+    ctx.font = `800 ${totalFontSize}px "JetBrains Mono", monospace`;
+  }
 
   ctx.textAlign = "left";
-  ctx.fillStyle = "#E4E4E7";
-  ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(hasDiscount ? "VALOR TOTAL C/ DESCONTO" : "VALOR TOTAL DO PEDIDO", padX + 20, y + 31);
-
-  ctx.fillStyle = "#A1A1AA";
-  ctx.font = '500 11.5px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
-    order.status === "CANCELADO"
-      ? "Pedido cancelado (auditado)"
-      : order.isPaid
-        ? "Pagamento confirmado"
-        : "Aguardando entrega e confirmação",
-    padX + 20,
-    y + 52
-  );
+  ctx.fillStyle = "#020617";
+  ctx.fillText(totalLabel, padX, y + 4);
 
   ctx.textAlign = "right";
-  ctx.fillStyle = order.status === "CANCELADO" ? "#F87171" : "#34D399";
-  ctx.font = '700 28px "JetBrains Mono", monospace';
-  ctx.fillText(formatBRL(order.totalCents), W - padX - 20, y + 46);
+  ctx.fillStyle = order.status === "CANCELADO" ? "#BE123C" : "#020617";
+  ctx.fillText(totalValueStr, rightX, y + 4);
 
-  // RODAPÉ
-  y += 108;
-  ctx.textAlign = "center";
-  ctx.fillStyle = order.isPaid ? "#C8A46B" : "#FBBF24";
-  ctx.font = '600 12.5px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(
+  y += 20;
+  drawDashedLine(ctx, padX, rightX, y, "#64748B");
+
+  // Rodapé do comprovante
+  y += 28;
+  const footerText =
     order.status === "CANCELADO"
-      ? "Família Capone • Registro Cancelado"
+      ? "Pedido cancelado (registro auditado)."
       : order.isPaid
-        ? "Pedido registrado com sucesso • Família Capone"
-        : "Pendente de entrega e confirmação no Registro • Família Capone",
-    W / 2,
-    y
-  );
+        ? "Pedido registrado com sucesso!"
+        : "Aguardando entrega e confirmação no Registro.";
+
+  const footerColor =
+    order.status === "CANCELADO"
+      ? "#BE123C"
+      : order.isPaid
+        ? "#065F46"
+        : "#B45309";
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = footerColor;
+  ctx.font = '700 13.5px "JetBrains Mono", monospace';
+  ctx.fillText(truncateText(ctx, footerText, contentW), W / 2, y);
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png", 1.0));
   const dataUrl = canvas.toDataURL("image/png");

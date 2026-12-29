@@ -151,7 +151,7 @@ export async function openReceiptModal(order, { animate = true, onViewOrder = nu
   led?.classList.add("printing");
   scanBeam?.classList.add("active");
   if (statusText) {
-    statusText.textContent = "Gerando comprovante em imagem...";
+    statusText.textContent = "Imprimindo comprovante...";
     statusText.className = "text-[11px] font-mono font-semibold uppercase tracking-widest text-red-400";
   }
 
@@ -177,7 +177,7 @@ export async function openReceiptModal(order, { animate = true, onViewOrder = nu
       led?.classList.add("done");
       scanBeam?.classList.remove("active");
       if (statusText) {
-        statusText.textContent = "Comprovante pronto (Imagem PNG)";
+        statusText.textContent = "Comprovante emitido (Imagem PNG)";
         statusText.className = "text-[11px] font-mono font-semibold uppercase tracking-widest text-emerald-400";
       }
       actions?.classList.remove("opacity-0", "pointer-events-none");

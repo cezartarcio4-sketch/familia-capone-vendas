@@ -452,9 +452,7 @@ select.nexa-input option {
 
 .receipt-image-wrap {
   transform-origin: top center;
-  border-radius: 0 0 0.75rem 0.75rem;
-  overflow: hidden;
-  box-shadow: 0 20px 42px rgba(0, 0, 0, 0.75);
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.72));
 }
 
 .receipt-image-wrap.animating {
