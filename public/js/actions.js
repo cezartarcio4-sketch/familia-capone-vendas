@@ -102,6 +102,84 @@ function formatDistance(meters) {
   return `${Math.round(m)} m`;
 }
 
+function formatFiveMCoords(x, y) {
+  const fx = Number(Number(x).toFixed(2));
+  const fy = Number(Number(y).toFixed(2));
+  return `${fx}, ${fy}`;
+}
+
+async function copyTextClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (_) {
+    // fallback abaixo
+  }
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function copyFiveMPosition(x, y, label = "Posição") {
+  const coords = formatFiveMCoords(x, y);
+  const ok = await copyTextClipboard(coords);
+  if (ok) {
+    showToast(`${label} copiada (FiveM): ${coords}`, "success");
+  } else {
+    showToast(`Posição FiveM: ${coords}`, "info");
+  }
+}
+
+async function copyFullRouteCoords() {
+  const act = state.currentAction;
+  if (!act) return;
+
+  const lines = [];
+  const hasStart = act.startX !== null && act.startY !== null;
+  const wps = act.waypoints || [];
+  const positionedTeams = (act.teams || []).filter((t) => t.posX !== null && t.posY !== null);
+
+  if (!hasStart && wps.length === 0 && positionedTeams.length === 0) {
+    showToast("Marque uma saída, rota ou equipe no mapa antes de copiar.", "warning");
+    return;
+  }
+
+  lines.push(`📍 ${act.title}${act.routeDistanceM > 0 ? ` (${formatDistance(act.routeDistanceM)})` : ""}`);
+  if (hasStart) {
+    lines.push(`SAÍDA: ${formatFiveMCoords(act.startX, act.startY)}`);
+  }
+  wps.forEach((wp, idx) => {
+    const tag = idx === wps.length - 1 ? "DESTINO" : `PONTO ${idx + 1}`;
+    const extra = wp.label && !/^Ponto \d+$/i.test(wp.label) ? ` (${wp.label})` : "";
+    lines.push(`${tag}${extra}: ${formatFiveMCoords(wp.x, wp.y)}`);
+  });
+  if (positionedTeams.length > 0) {
+    lines.push("");
+    lines.push("EQUIPES:");
+    positionedTeams.forEach((t) => {
+      lines.push(`${t.name}: ${formatFiveMCoords(t.posX, t.posY)}`);
+    });
+  }
+
+  const ok = await copyTextClipboard(lines.join("\n"));
+  if (ok) {
+    showToast("Posições da rota copiadas para o FiveM!", "success");
+  }
+}
+
 function setSaveStatus(text, tone = "muted") {
   const el = document.getElementById("action-save-status");
   if (!el) return;
@@ -229,7 +307,9 @@ function renderVibeBanks() {
         }
       }
 
-      // Em modo Navegar, abre o card interativo do Vibe Bank
+      // Em modo Navegar, já copia a posição FiveM do banco e abre o card interativo
+      copyFiveMPosition(bank.x, bank.y, `Vibe Bank (${bank.area})`);
+
       const teams = state.currentAction?.teams || [];
       const distFromStart =
         state.currentAction && state.currentAction.startX !== null && state.currentAction.startY !== null
@@ -258,23 +338,28 @@ function renderVibeBanks() {
               <div class="gta-bank-popup-area">${escapeHtml(bank.area)}</div>
             </div>
           </div>
-          <div class="gta-popup-meta">X ${bank.x}  Y ${bank.y}</div>
+          <div class="gta-popup-meta">FiveM: ${formatFiveMCoords(bank.x, bank.y)}</div>
           <div class="gta-bank-popup-actions">
             <button type="button" class="gta-bank-btn-dest" data-bank-act="dest" data-bank-id="${bank.id}">Marcar destino</button>
             <button type="button" class="gta-bank-btn-sec" data-bank-act="start" data-bank-id="${bank.id}">Saída</button>
-            <button type="button" class="gta-bank-btn-sec" data-bank-act="zoom" data-bank-id="${bank.id}">Aproximar</button>
+            <button type="button" class="gta-bank-btn-sec" data-bank-act="copy" data-bank-id="${bank.id}">Copiar X,Y</button>
+            <button type="button" class="gta-bank-btn-sec" data-bank-act="zoom" data-bank-id="${bank.id}">Zoom</button>
           </div>
           ${teamOptionsHtml}
         </div>
       `;
 
       marker.unbindPopup();
-      marker.bindPopup(popupHtml, { maxWidth: 270 }).openPopup();
+      marker.bindPopup(popupHtml, { maxWidth: 280 }).openPopup();
 
       setTimeout(() => {
         document.querySelectorAll(`[data-bank-id="${bank.id}"]`).forEach((btn) => {
           btn.addEventListener("click", async () => {
             const act = btn.dataset.bankAct;
+            if (act === "copy") {
+              await copyFiveMPosition(bank.x, bank.y, `Vibe Bank (${bank.area})`);
+              return;
+            }
             if (act === "zoom") {
               state.map.setView([bank.y, bank.x], 5, { animate: true });
               return;
@@ -496,10 +581,21 @@ async function renderRouteAndWaypoints() {
     startMarker.bindPopup(`
       <div class="gta-popup">
         <div class="gta-popup-title">Ponto de Saída</div>
-        <div class="gta-popup-meta">X: ${Math.round(act.startX)} • Y: ${Math.round(act.startY)}</div>
+        <div class="gta-popup-meta">FiveM: ${formatFiveMCoords(act.startX, act.startY)}</div>
+        <button type="button" class="gta-bank-btn-dest w-full mt-2" data-copy-start="1">Copiar Posição FiveM</button>
         <div class="gta-popup-hint">Arraste o marcador para mover a saída.</div>
       </div>
     `);
+
+    startMarker.on("click", () => {
+      copyFiveMPosition(act.startX, act.startY, "Saída");
+    });
+
+    startMarker.on("popupopen", () => {
+      document.querySelector('[data-copy-start="1"]')?.addEventListener("click", () => {
+        copyFiveMPosition(act.startX, act.startY, "Saída");
+      });
+    });
 
     startMarker.on("dragend", async (ev) => {
       const pos = ev.target.getLatLng();
@@ -536,12 +632,20 @@ async function renderRouteAndWaypoints() {
     marker.bindPopup(`
       <div class="gta-popup">
         <div class="gta-popup-title">${isLast ? "Destino Final" : `Ponto ${idx + 1}`}</div>
-        <div class="gta-popup-meta">X: ${Math.round(wp.x)} • Y: ${Math.round(wp.y)}</div>
+        <div class="gta-popup-meta">FiveM: ${formatFiveMCoords(wp.x, wp.y)}</div>
+        <button type="button" class="gta-bank-btn-dest w-full mt-2" data-copy-wp="${idx}">Copiar Posição FiveM</button>
         <button type="button" class="gta-popup-btn-del" data-remove-wp="${idx}">Remover ponto</button>
       </div>
     `);
 
+    marker.on("click", () => {
+      copyFiveMPosition(wp.x, wp.y, isLast ? "Destino" : `Ponto ${idx + 1}`);
+    });
+
     marker.on("popupopen", () => {
+      document.querySelector(`[data-copy-wp="${idx}"]`)?.addEventListener("click", () => {
+        copyFiveMPosition(wp.x, wp.y, isLast ? "Destino" : `Ponto ${idx + 1}`);
+      });
       const btn = document.querySelector(`[data-remove-wp="${idx}"]`);
       btn?.addEventListener("click", async () => {
         act.waypoints.splice(idx, 1);
@@ -578,8 +682,8 @@ async function renderRouteAndWaypoints() {
       if (latLngs.length >= 2) {
         const color = act.routeColor || "#A855F7";
 
-        // Contorno preto estilo GPS FiveM
-        L.polyline(latLngs, {
+        // Contorno preto estilo GPS FiveM (clicável para copiar as posições da rota)
+        const casingLine = L.polyline(latLngs, {
           color: "#060608",
           weight: 10,
           opacity: 0.85,
@@ -588,7 +692,7 @@ async function renderRouteAndWaypoints() {
         }).addTo(state.routeLayerGroup);
 
         // Linha principal brilhante do GPS
-        L.polyline(latLngs, {
+        const mainLine = L.polyline(latLngs, {
           color,
           weight: 5.5,
           opacity: 0.96,
@@ -597,13 +701,23 @@ async function renderRouteAndWaypoints() {
         }).addTo(state.routeLayerGroup);
 
         // Linha pontilhada animada indicando direção da rota
-        L.polyline(latLngs, {
+        const flowLine = L.polyline(latLngs, {
           color: "#ffffff",
           weight: 2,
           opacity: 0.55,
           dashArray: "6 14",
           className: "gta-gps-flow-line"
         }).addTo(state.routeLayerGroup);
+
+        const onRouteLineClick = (ev) => {
+          if (state.tool !== "navigate") return;
+          L.DomEvent.stopPropagation(ev);
+          copyFullRouteCoords();
+        };
+        casingLine.on("click", onRouteLineClick);
+        mainLine.on("click", onRouteLineClick);
+        flowLine.on("click", onRouteLineClick);
+        mainLine.bindTooltip("Clique na rota para copiar posições FiveM", { sticky: true, className: "gta-bank-tooltip" });
       }
     } catch (err) {
       console.error("Erro ao calcular rota GPS:", err);
@@ -662,10 +776,21 @@ function renderTeamMarkers() {
       <div class="gta-popup">
         <div class="gta-popup-title" style="color:${escapeHtml(team.color)}">${escapeHtml(team.name)}</div>
         ${team.roleLabel ? `<div class="gta-popup-meta">Função: ${escapeHtml(team.roleLabel)}</div>` : ""}
-        <div class="gta-popup-meta">X: ${Math.round(team.posX)} • Y: ${Math.round(team.posY)}</div>
+        <div class="gta-popup-meta">FiveM: ${formatFiveMCoords(team.posX, team.posY)}</div>
+        <button type="button" class="gta-bank-btn-dest w-full mt-2" data-copy-team-pos="${team.id}">Copiar Posição FiveM</button>
         <div class="gta-popup-members">${membersListHtml}</div>
       </div>
     `);
+
+    marker.on("click", () => {
+      copyFiveMPosition(team.posX, team.posY, `Equipe ${team.name}`);
+    });
+
+    marker.on("popupopen", () => {
+      document.querySelector(`[data-copy-team-pos="${team.id}"]`)?.addEventListener("click", () => {
+        copyFiveMPosition(team.posX, team.posY, `Equipe ${team.name}`);
+      });
+    });
 
     marker.on("dragend", async (ev) => {
       const pos = ev.target.getLatLng();
@@ -799,7 +924,10 @@ function renderTeamsPanel() {
             </button>
             ${
               hasPos
-                ? `<button type="button" data-team-act="focus" data-id="${team.id}" class="nexa-btn-secondary px-2.5 py-1.5 text-[11px]" title="Focar no mapa">
+                ? `<button type="button" data-team-act="copy-pos" data-id="${team.id}" class="nexa-btn-secondary px-2.5 py-1.5 text-[11px]" title="Copiar posição FiveM (${formatFiveMCoords(team.posX, team.posY)})">
+                     <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+                   </button>
+                   <button type="button" data-team-act="focus" data-id="${team.id}" class="nexa-btn-secondary px-2.5 py-1.5 text-[11px]" title="Focar no mapa">
                      <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-400"></i>
                    </button>`
                 : ""
@@ -829,6 +957,10 @@ function renderTeamsPanel() {
         } else {
           setTool("team", id);
           document.getElementById("gta-tactical-map")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      } else if (actType === "copy-pos") {
+        if (team.posX !== null && team.posY !== null) {
+          await copyFiveMPosition(team.posX, team.posY, `Equipe ${team.name}`);
         }
       } else if (actType === "focus") {
         if (state.map && team.posX !== null && team.posY !== null) {
@@ -1165,6 +1297,11 @@ export function initActions() {
     }
     await renderRouteAndWaypoints();
     scheduleSaveAction();
+  });
+
+  // Botão copiar posições da rota no HUD do mapa
+  document.getElementById("btn-copy-route-coords")?.addEventListener("click", () => {
+    copyFullRouteCoords();
   });
 
   // Limpar rota inteira
