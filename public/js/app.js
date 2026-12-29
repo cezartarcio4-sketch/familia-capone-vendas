@@ -4,6 +4,7 @@ import { initReceiptControls } from "./receipt.js";
 import { initDashboard, loadDashboard } from "./dashboard.js";
 import { initSales, loadOrders, openOrderFormModal, openOrderDetailModal, setSalesUser } from "./sales.js";
 import { initRegistro, loadRegistro, updatePendingBadges } from "./registro.js";
+import { initActions, loadActionsView } from "./actions.js";
 import { initAdmin, loadAdminSection, setAdminCurrentUser } from "./admin.js";
 
 const state = {
@@ -81,7 +82,7 @@ async function navigateTo(view) {
   }
 
   state.currentView = view;
-  const views = ["vendas", "registro", "dashboard", "admin"];
+  const views = ["vendas", "acoes", "registro", "dashboard", "admin"];
   views.forEach((v) => {
     document.getElementById(`view-${v}`)?.classList.toggle("hidden", v !== view);
   });
@@ -98,6 +99,8 @@ async function navigateTo(view) {
 
   if (view === "vendas") {
     await Promise.all([loadOrders(), syncPendingIndicator()]);
+  } else if (view === "acoes") {
+    await loadActionsView();
   } else if (view === "registro") {
     await loadRegistro();
   } else if (view === "dashboard") {
@@ -130,7 +133,7 @@ function bindGlobalModals() {
     });
   });
 
-  ["order-modal", "order-detail-modal", "cancel-order-modal", "product-modal", "member-modal", "reset-pass-modal"].forEach((id) => {
+  ["order-modal", "order-detail-modal", "cancel-order-modal", "product-modal", "member-modal", "reset-pass-modal", "new-action-modal", "team-modal"].forEach((id) => {
     const el = document.getElementById(id);
     el?.addEventListener("click", (e) => {
       if (e.target === el) el.classList.add("hidden");
@@ -139,7 +142,7 @@ function bindGlobalModals() {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      ["order-modal", "order-detail-modal", "cancel-order-modal", "product-modal", "member-modal", "reset-pass-modal", "receipt-modal"].forEach((id) => {
+      ["order-modal", "order-detail-modal", "cancel-order-modal", "product-modal", "member-modal", "reset-pass-modal", "receipt-modal", "new-action-modal", "team-modal"].forEach((id) => {
         document.getElementById(id)?.classList.add("hidden");
       });
     }
@@ -274,6 +277,8 @@ async function boot() {
     onPaymentConfirmed: refreshAllSalesViews,
     onInspectOrder: (orderId) => openOrderDetailModal(orderId)
   });
+
+  initActions();
 
   initAdmin({
     onProfileUpdated: refreshCurrentUser

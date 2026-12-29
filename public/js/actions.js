@@ -1,0 +1,1040 @@
+import { apiRequest } from "./api.js";
+import { escapeHtml, showToast, refreshIcons } from "./utils.js";
+import { loadGtaRoadGraph, computeGpsRoute } from "./gta-gps.js";
+
+const TILE_BASE = "https://cdn.jsdelivr.net/gh/Trusted-Studios/mapStyles@main";
+
+const MAP_STYLE_CONFIG = {
+  satellite: {
+    url: `${TILE_BASE}/styleSatelite/{z}/{x}/{y}.jpg`,
+    errorUrl: `${TILE_BASE}/styleSatelite/empty.jpg`,
+    bg: "#143d6b",
+    label: "Satélite"
+  },
+  atlas: {
+    url: `${TILE_BASE}/styleAtlas/{z}/{x}/{y}.jpg`,
+    errorUrl: `${TILE_BASE}/styleAtlas/empty.jpg`,
+    bg: "#0fa8d2",
+    label: "Atlas"
+  },
+  grid: {
+    url: `${TILE_BASE}/styleGrid/{z}/{x}/{y}.png`,
+    errorUrl: `${TILE_BASE}/styleGrid/empty.png`,
+    bg: "#1f2937",
+    label: "Ruas"
+  }
+};
+
+const LANDMARKS = [
+  { label: "Centro / Praça", x: 195, y: -934, zoom: 4 },
+  { label: "Banco Central (Pacific)", x: 246, y: 223, zoom: 4 },
+  { label: "Joalheria Vangelico", x: -630, y: -236, zoom: 4 },
+  { label: "Aeroporto LSIA", x: -1037, y: -2737, zoom: 4 },
+  { label: "Pier Del Perro", x: -1820, y: -1220, zoom: 4 },
+  { label: "Sandy Shores", x: 1850, y: 3680, zoom: 4 },
+  { label: "Paleto Bay", x: -120, y: 6350, zoom: 4 },
+  { label: "Mapa Completo", x: 0, y: 1200, zoom: 2 }
+];
+
+const TEAM_COLORS = [
+  { name: "Vermelho Capone", hex: "#DC2626" },
+  { name: "Ouro", hex: "#F59E0B" },
+  { name: "Esmeralda", hex: "#10B981" },
+  { name: "Ciano", hex: "#06B6D4" },
+  { name: "Roxo", hex: "#A855F7" },
+  { name: "Rosa", hex: "#EC4899" }
+];
+
+const state = {
+  map: null,
+  tileLayer: null,
+  routeLayerGroup: null,
+  markersLayerGroup: null,
+  teamsLayerGroup: null,
+  actionsList: [],
+  currentAction: null,
+  tool: "navigate", // navigate | start | route | team
+  placingTeamId: null,
+  modalMembersDraft: [],
+  savingTimer: null,
+  initialized: false
+};
+
+function createGtaCRS() {
+  const L = window.L;
+  const centerX = 117.3;
+  const centerY = 172.8;
+  const scaleX = 0.02072;
+  const scaleY = 0.0205;
+
+  return Object.assign({}, L.CRS.Simple, {
+    projection: L.Projection.LonLat,
+    scale(zoom) {
+      return Math.pow(2, zoom);
+    },
+    zoom(sc) {
+      return Math.log(sc) / Math.LN2;
+    },
+    distance(pos1, pos2) {
+      return Math.hypot(pos2.lng - pos1.lng, pos2.lat - pos1.lat);
+    },
+    transformation: new L.Transformation(scaleX, centerX, -scaleY, centerY),
+    infinite: true
+  });
+}
+
+function formatDistance(meters) {
+  const m = Number(meters || 0);
+  if (m <= 0) return "0 m";
+  if (m >= 1000) return `${(m / 1000).toFixed(2)} km`;
+  return `${Math.round(m)} m`;
+}
+
+function setSaveStatus(text, tone = "muted") {
+  const el = document.getElementById("action-save-status");
+  if (!el) return;
+  el.textContent = text;
+  el.className =
+    tone === "saving"
+      ? "text-[11px] font-mono text-amber-300"
+      : tone === "saved"
+        ? "text-[11px] font-mono text-emerald-400"
+        : "text-[11px] font-mono text-zinc-500";
+}
+
+function initLeafletMap() {
+  if (state.map || !window.L) return;
+  const container = document.getElementById("gta-tactical-map");
+  if (!container) return;
+
+  const L = window.L;
+  const crs = createGtaCRS();
+
+  state.map = L.map(container, {
+    crs,
+    minZoom: 1,
+    maxZoom: 5,
+    zoom: 3,
+    center: [-600, 120], // Los Santos central
+    maxBounds: [[-4500, -5500], [8500, 6200]],
+    maxBoundsViscosity: 0.9,
+    zoomControl: true,
+    attributionControl: false
+  });
+
+  state.routeLayerGroup = L.layerGroup().addTo(state.map);
+  state.markersLayerGroup = L.layerGroup().addTo(state.map);
+  state.teamsLayerGroup = L.layerGroup().addTo(state.map);
+
+  applyMapStyle("satellite");
+
+  state.map.on("click", handleMapClick);
+  state.map.on("mousemove", (e) => {
+    const coordEl = document.getElementById("gta-map-coords");
+    if (coordEl && e.latlng) {
+      coordEl.textContent = `X: ${Math.round(e.latlng.lng)}  Y: ${Math.round(e.latlng.lat)}`;
+    }
+  });
+}
+
+function applyMapStyle(styleKey) {
+  if (!state.map || !window.L) return;
+  const cfg = MAP_STYLE_CONFIG[styleKey] || MAP_STYLE_CONFIG.satellite;
+
+  if (state.tileLayer) {
+    state.map.removeLayer(state.tileLayer);
+  }
+
+  const container = document.getElementById("gta-tactical-map");
+  if (container) container.style.backgroundColor = cfg.bg;
+
+  state.tileLayer = window.L.tileLayer(cfg.url, {
+    minZoom: 0,
+    maxZoom: 5,
+    noWrap: true,
+    errorTileUrl: cfg.errorUrl
+  }).addTo(state.map);
+
+  document.querySelectorAll("[data-map-style]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mapStyle === styleKey);
+  });
+}
+
+function setTool(tool, teamId = null) {
+  state.tool = tool;
+  state.placingTeamId = tool === "team" ? teamId : null;
+
+  document.querySelectorAll("[data-map-tool]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.mapTool === tool);
+  });
+
+  const hintEl = document.getElementById("map-tool-hint");
+  const mapEl = document.getElementById("gta-tactical-map");
+
+  if (mapEl) {
+    mapEl.classList.toggle("cursor-crosshair-mode", tool !== "navigate");
+  }
+
+  if (hintEl) {
+    if (tool === "start") {
+      hintEl.textContent = "Clique no mapa para marcar o Local de Saída da operação.";
+      hintEl.classList.remove("hidden");
+    } else if (tool === "route") {
+      hintEl.textContent = "Clique nas ruas para adicionar pontos — o GPS traça automaticamente o caminho pelas vias do GTA V.";
+      hintEl.classList.remove("hidden");
+    } else if (tool === "team") {
+      const team = state.currentAction?.teams?.find((t) => t.id === state.placingTeamId);
+      hintEl.textContent = team
+        ? `Clique no mapa para posicionar a equipe "${team.name}".`
+        : "Selecione uma equipe na lista ao lado para posicionar no mapa.";
+      hintEl.classList.remove("hidden");
+    } else {
+      hintEl.classList.add("hidden");
+    }
+  }
+
+  renderTeamsPanel();
+}
+
+async function handleMapClick(e) {
+  if (!state.currentAction) {
+    showToast("Crie ou selecione uma Ação primeiro para marcar no mapa.", "warning");
+    return;
+  }
+
+  const x = Number(e.latlng.lng.toFixed(2));
+  const y = Number(e.latlng.lat.toFixed(2));
+
+  if (state.tool === "start") {
+    state.currentAction.startX = x;
+    state.currentAction.startY = y;
+    await renderRouteAndWaypoints();
+    scheduleSaveAction();
+    showToast("Local de Saída marcado no mapa!", "success");
+    // Automaticamente muda para modo Traçar Rota GPS para fluidez imediata!
+    setTool("route");
+    return;
+  }
+
+  if (state.tool === "route") {
+    if (state.currentAction.startX === null || state.currentAction.startY === null) {
+      // Se ainda não marcou saída, primeiro clique já vira a saída!
+      state.currentAction.startX = x;
+      state.currentAction.startY = y;
+      await renderRouteAndWaypoints();
+      scheduleSaveAction();
+      showToast("Saída definida! Agora clique no próximo ponto da rota GPS.", "info");
+      return;
+    }
+
+    const wps = state.currentAction.waypoints || [];
+    if (wps.length >= 25) {
+      showToast("Limite máximo de 25 pontos por rota atingido.", "warning");
+      return;
+    }
+    wps.push({ x, y, label: `Ponto ${wps.length + 1}` });
+    state.currentAction.waypoints = wps;
+    await renderRouteAndWaypoints();
+    scheduleSaveAction();
+    return;
+  }
+
+  if (state.tool === "team") {
+    if (!state.placingTeamId) {
+      showToast("Escolha uma equipe na lista para posicionar no mapa.", "warning");
+      return;
+    }
+    const team = (state.currentAction.teams || []).find((t) => t.id === state.placingTeamId);
+    if (!team) return;
+
+    await updateTeamPosition(team, x, y);
+    setTool("navigate");
+  }
+}
+
+async function updateTeamPosition(team, x, y) {
+  if (!state.currentAction) return;
+  try {
+    setSaveStatus("Salvando posição...", "saving");
+    const data = await apiRequest(`/api/actions/${state.currentAction.id}/teams/${team.id}`, {
+      method: "PUT",
+      body: { posX: x, posY: y }
+    });
+    const idx = state.currentAction.teams.findIndex((t) => t.id === team.id);
+    if (idx !== -1) state.currentAction.teams[idx] = data.team;
+    renderTeamMarkers();
+    renderTeamsPanel();
+    setSaveStatus("Salvo", "saved");
+    showToast(`Equipe "${team.name}" posicionada no mapa!`, "success");
+  } catch (err) {
+    setSaveStatus("Erro ao salvar", "muted");
+    showToast(err.message || "Falha ao salvar posição da equipe.", "error");
+  }
+}
+
+async function renderRouteAndWaypoints() {
+  if (!state.map || !window.L || !state.currentAction) return;
+  const L = window.L;
+
+  state.routeLayerGroup.clearLayers();
+  state.markersLayerGroup.clearLayers();
+
+  const act = state.currentAction;
+  const routePoints = [];
+
+  // Marcador SAÍDA (arrastável)
+  if (act.startX !== null && act.startY !== null) {
+    routePoints.push({ x: act.startX, y: act.startY });
+
+    const startIcon = L.divIcon({
+      className: "gta-start-marker",
+      html: `
+        <div class="gta-pin-start">
+          <span class="pin-dot"></span>
+          <span>SAÍDA</span>
+        </div>
+      `,
+      iconSize: [74, 28],
+      iconAnchor: [37, 14]
+    });
+
+    const startMarker = L.marker([act.startY, act.startX], {
+      icon: startIcon,
+      draggable: true,
+      zIndexOffset: 600
+    }).addTo(state.markersLayerGroup);
+
+    startMarker.bindPopup(`
+      <div class="gta-popup">
+        <div class="gta-popup-title">Ponto de Saída</div>
+        <div class="gta-popup-meta">X: ${Math.round(act.startX)} • Y: ${Math.round(act.startY)}</div>
+        <div class="gta-popup-hint">Arraste o marcador para mover a saída.</div>
+      </div>
+    `);
+
+    startMarker.on("dragend", async (ev) => {
+      const pos = ev.target.getLatLng();
+      act.startX = Number(pos.lng.toFixed(2));
+      act.startY = Number(pos.lat.toFixed(2));
+      await renderRouteAndWaypoints();
+      scheduleSaveAction();
+    });
+  }
+
+  // Marcadores dos Waypoints da Rota GPS (arrastáveis)
+  const wps = act.waypoints || [];
+  wps.forEach((wp, idx) => {
+    routePoints.push({ x: wp.x, y: wp.y });
+    const isLast = idx === wps.length - 1;
+
+    const wpIcon = L.divIcon({
+      className: "gta-wp-marker",
+      html: `
+        <div class="gta-pin-wp ${isLast ? "is-dest" : ""}" style="border-color:${escapeHtml(act.routeColor || "#A855F7")}">
+          ${isLast ? "FIM" : idx + 1}
+        </div>
+      `,
+      iconSize: [isLast ? 42 : 26, 26],
+      iconAnchor: [isLast ? 21 : 13, 13]
+    });
+
+    const marker = L.marker([wp.y, wp.x], {
+      icon: wpIcon,
+      draggable: true,
+      zIndexOffset: 500 + idx
+    }).addTo(state.markersLayerGroup);
+
+    marker.bindPopup(`
+      <div class="gta-popup">
+        <div class="gta-popup-title">${isLast ? "Destino Final" : `Ponto ${idx + 1}`}</div>
+        <div class="gta-popup-meta">X: ${Math.round(wp.x)} • Y: ${Math.round(wp.y)}</div>
+        <button type="button" class="gta-popup-btn-del" data-remove-wp="${idx}">Remover ponto</button>
+      </div>
+    `);
+
+    marker.on("popupopen", () => {
+      const btn = document.querySelector(`[data-remove-wp="${idx}"]`);
+      btn?.addEventListener("click", async () => {
+        act.waypoints.splice(idx, 1);
+        state.map.closePopup();
+        await renderRouteAndWaypoints();
+        scheduleSaveAction();
+      });
+    });
+
+    marker.on("dragend", async (ev) => {
+      const pos = ev.target.getLatLng();
+      act.waypoints[idx].x = Number(pos.lng.toFixed(2));
+      act.waypoints[idx].y = Number(pos.lat.toFixed(2));
+      await renderRouteAndWaypoints();
+      scheduleSaveAction();
+    });
+  });
+
+  // Calcula e desenha rota GPS realista nas ruas do GTA V via A*
+  const distEl = document.getElementById("action-route-distance");
+  const ptsEl = document.getElementById("action-route-points");
+
+  if (ptsEl) {
+    const totalPts = (act.startX !== null ? 1 : 0) + wps.length;
+    ptsEl.textContent = `${totalPts} ${totalPts === 1 ? "ponto" : "pontos"}`;
+  }
+
+  if (routePoints.length >= 2) {
+    try {
+      const { latLngs, totalDistanceM } = await computeGpsRoute(routePoints);
+      act.routeDistanceM = totalDistanceM;
+      if (distEl) distEl.textContent = formatDistance(totalDistanceM);
+
+      if (latLngs.length >= 2) {
+        const color = act.routeColor || "#A855F7";
+
+        // Contorno preto estilo GPS FiveM
+        L.polyline(latLngs, {
+          color: "#060608",
+          weight: 10,
+          opacity: 0.85,
+          lineCap: "round",
+          lineJoin: "round"
+        }).addTo(state.routeLayerGroup);
+
+        // Linha principal brilhante do GPS
+        L.polyline(latLngs, {
+          color,
+          weight: 5.5,
+          opacity: 0.96,
+          lineCap: "round",
+          lineJoin: "round"
+        }).addTo(state.routeLayerGroup);
+
+        // Linha pontilhada animada indicando direção da rota
+        L.polyline(latLngs, {
+          color: "#ffffff",
+          weight: 2,
+          opacity: 0.55,
+          dashArray: "6 14",
+          className: "gta-gps-flow-line"
+        }).addTo(state.routeLayerGroup);
+      }
+    } catch (err) {
+      console.error("Erro ao calcular rota GPS:", err);
+      showToast("Não foi possível traçar a rota nas ruas.", "error");
+    }
+  } else {
+    act.routeDistanceM = 0;
+    if (distEl) distEl.textContent = "0 m";
+  }
+}
+
+function renderTeamMarkers() {
+  if (!state.map || !window.L || !state.currentAction) return;
+  const L = window.L;
+  state.teamsLayerGroup.clearLayers();
+
+  const teams = state.currentAction.teams || [];
+  for (const team of teams) {
+    if (team.posX === null || team.posY === null) continue;
+
+    const memberCount = (team.members || []).length;
+    const icon = L.divIcon({
+      className: "gta-team-marker",
+      html: `
+        <div class="gta-pin-team" style="--team-color:${escapeHtml(team.color || "#DC2626")}">
+          <span class="team-dot" style="background:${escapeHtml(team.color || "#DC2626")}"></span>
+          <span class="team-name">${escapeHtml(team.name)}</span>
+          <span class="team-count">${memberCount}</span>
+        </div>
+      `,
+      iconSize: [140, 30],
+      iconAnchor: [70, 15]
+    });
+
+    const marker = L.marker([team.posY, team.posX], {
+      icon,
+      draggable: true,
+      zIndexOffset: 700
+    }).addTo(state.teamsLayerGroup);
+
+    const membersListHtml =
+      memberCount > 0
+        ? (team.members || [])
+            .map(
+              (m) => `
+              <div class="gta-popup-member">
+                <span>• ${escapeHtml(m.name)}</span>
+                ${m.role ? `<span class="gta-popup-role">${escapeHtml(m.role)}</span>` : ""}
+              </div>
+            `
+            )
+            .join("")
+        : `<div class="gta-popup-hint">Nenhum membro cadastrado nessa equipe.</div>`;
+
+    marker.bindPopup(`
+      <div class="gta-popup">
+        <div class="gta-popup-title" style="color:${escapeHtml(team.color)}">${escapeHtml(team.name)}</div>
+        ${team.roleLabel ? `<div class="gta-popup-meta">Função: ${escapeHtml(team.roleLabel)}</div>` : ""}
+        <div class="gta-popup-meta">X: ${Math.round(team.posX)} • Y: ${Math.round(team.posY)}</div>
+        <div class="gta-popup-members">${membersListHtml}</div>
+      </div>
+    `);
+
+    marker.on("dragend", async (ev) => {
+      const pos = ev.target.getLatLng();
+      await updateTeamPosition(team, Number(pos.lng.toFixed(2)), Number(pos.lat.toFixed(2)));
+    });
+  }
+}
+
+function scheduleSaveAction() {
+  if (!state.currentAction) return;
+  if (state.savingTimer) clearTimeout(state.savingTimer);
+  setSaveStatus("Salvando...", "saving");
+
+  state.savingTimer = setTimeout(async () => {
+    try {
+      const act = state.currentAction;
+      const data = await apiRequest(`/api/actions/${act.id}`, {
+        method: "PUT",
+        body: {
+          title: act.title,
+          description: act.description,
+          mapStyle: act.mapStyle,
+          routeColor: act.routeColor,
+          startX: act.startX,
+          startY: act.startY,
+          waypoints: act.waypoints,
+          routeDistanceM: act.routeDistanceM
+        }
+      });
+      state.currentAction.updatedAt = data.action.updatedAt;
+      setSaveStatus("Salvo", "saved");
+    } catch (err) {
+      setSaveStatus("Erro ao salvar", "muted");
+      showToast(err.message || "Falha ao salvar rota da ação.", "error");
+    }
+  }, 450);
+}
+
+function renderActionSelector() {
+  const select = document.getElementById("action-select");
+  if (!select) return;
+
+  if (state.actionsList.length === 0) {
+    select.innerHTML = `<option value="">Nenhuma ação criada</option>`;
+    return;
+  }
+
+  select.innerHTML = state.actionsList
+    .map(
+      (a) =>
+        `<option value="${a.id}" ${state.currentAction && state.currentAction.id === a.id ? "selected" : ""}>${escapeHtml(a.title)} (${a.teamsCount} eq.)</option>`
+    )
+    .join("");
+}
+
+function renderTeamsPanel() {
+  const container = document.getElementById("action-teams-list");
+  if (!container) return;
+
+  if (!state.currentAction) {
+    container.innerHTML = `
+      <div class="p-4 rounded-xl bg-nexa-bg/70 border border-white/[0.06] text-center text-xs text-zinc-500">
+        Crie uma ação para montar suas equipes e posições.
+      </div>
+    `;
+    return;
+  }
+
+  const teams = state.currentAction.teams || [];
+  if (teams.length === 0) {
+    container.innerHTML = `
+      <div class="p-5 rounded-xl bg-nexa-bg/70 border border-dashed border-white/10 text-center space-y-1.5">
+        <p class="text-xs font-semibold text-zinc-300">Nenhuma equipe criada nesta ação</p>
+        <p class="text-[11px] text-zinc-500">Clique em "+ Criar Equipe" para adicionar membros e posicionar no mapa.</p>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = teams
+    .map((team) => {
+      const isPlacing = state.tool === "team" && state.placingTeamId === team.id;
+      const hasPos = team.posX !== null && team.posY !== null;
+      const members = team.members || [];
+
+      const membersBadges =
+        members.length > 0
+          ? members
+              .map(
+                (m) => `
+                <span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-zinc-200">
+                  <span>${escapeHtml(m.name)}</span>
+                  ${m.role ? `<span class="text-zinc-500">(${escapeHtml(m.role)})</span>` : ""}
+                </span>
+              `
+              )
+              .join("")
+          : `<span class="text-[11px] text-zinc-500 italic">Sem membros cadastrados</span>`;
+
+      return `
+        <div class="p-3.5 rounded-xl bg-nexa-bg/80 border transition space-y-2.5 ${
+          isPlacing ? "border-red-500 ring-1 ring-red-500/40" : "border-white/[0.08]"
+        }">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHtml(team.color)}"></span>
+              <div class="min-w-0">
+                <h4 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(team.name)}</h4>
+                <p class="text-[10px] text-zinc-400">
+                  ${team.roleLabel ? `${escapeHtml(team.roleLabel)} • ` : ""}${members.length} ${members.length === 1 ? "membro" : "membros"}
+                </p>
+              </div>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full shrink-0 ${
+              hasPos
+                ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                : "bg-zinc-800 text-zinc-400 border border-white/10"
+            }">${hasPos ? "No mapa" : "Sem pos."}</span>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${membersBadges}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-white/[0.06]">
+            <button type="button" data-team-act="place" data-id="${team.id}" class="${
+              isPlacing ? "nexa-btn-primary" : "nexa-btn-secondary"
+            } flex-1 py-1.5 px-2.5 text-[11px] font-semibold">
+              <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              <span>${isPlacing ? "Clique no Mapa..." : hasPos ? "Reposicionar" : "Posicionar"}</span>
+            </button>
+            ${
+              hasPos
+                ? `<button type="button" data-team-act="focus" data-id="${team.id}" class="nexa-btn-secondary px-2.5 py-1.5 text-[11px]" title="Focar no mapa">
+                     <i data-lucide="crosshair" class="w-3.5 h-3.5 text-amber-400"></i>
+                   </button>`
+                : ""
+            }
+            <button type="button" data-team-act="edit" data-id="${team.id}" class="nexa-btn-secondary px-2.5 py-1.5 text-[11px]" title="Editar equipe e membros">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5 text-zinc-200"></i>
+            </button>
+            <button type="button" data-team-act="delete" data-id="${team.id}" class="nexa-btn-danger px-2.5 py-1.5 text-[11px]" title="Excluir equipe">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  container.querySelectorAll("[data-team-act]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = Number(btn.dataset.id);
+      const actType = btn.dataset.teamAct;
+      const team = (state.currentAction?.teams || []).find((t) => t.id === id);
+      if (!team) return;
+
+      if (actType === "place") {
+        if (state.tool === "team" && state.placingTeamId === id) {
+          setTool("navigate");
+        } else {
+          setTool("team", id);
+          document.getElementById("gta-tactical-map")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      } else if (actType === "focus") {
+        if (state.map && team.posX !== null && team.posY !== null) {
+          state.map.setView([team.posY, team.posX], Math.max(state.map.getZoom(), 4), { animate: true });
+          document.getElementById("gta-tactical-map")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      } else if (actType === "edit") {
+        openTeamModal(team);
+      } else if (actType === "delete") {
+        if (!window.confirm(`Remover a equipe "${team.name}"?`)) return;
+        try {
+          await apiRequest(`/api/actions/${state.currentAction.id}/teams/${team.id}`, { method: "DELETE" });
+          state.currentAction.teams = state.currentAction.teams.filter((t) => t.id !== team.id);
+          if (state.placingTeamId === team.id) setTool("navigate");
+          renderTeamMarkers();
+          renderTeamsPanel();
+          showToast("Equipe removida.", "info");
+        } catch (err) {
+          showToast(err.message || "Erro ao excluir equipe.", "error");
+        }
+      }
+    });
+  });
+
+  refreshIcons();
+}
+
+async function selectActionById(actionId) {
+  try {
+    const data = await apiRequest(`/api/actions/${actionId}`);
+    state.currentAction = data.action;
+
+    document.getElementById("action-current-title").textContent = state.currentAction.title;
+    const descEl = document.getElementById("action-current-desc");
+    if (descEl) descEl.textContent = state.currentAction.description || "Clique nas ferramentas do mapa para marcar saída, rotas GPS e equipes.";
+
+    const colorInput = document.getElementById("action-route-color");
+    if (colorInput) colorInput.value = state.currentAction.routeColor || "#A855F7";
+
+    applyMapStyle(state.currentAction.mapStyle || "satellite");
+    renderActionSelector();
+    renderTeamsPanel();
+    await renderRouteAndWaypoints();
+    renderTeamMarkers();
+    setSaveStatus("Salvo", "saved");
+
+    // Se já tem ponto de saída, centraliza nele suavemente
+    if (state.map && state.currentAction.startX !== null && state.currentAction.startY !== null) {
+      state.map.setView([state.currentAction.startY, state.currentAction.startX], 3, { animate: true });
+    }
+  } catch (err) {
+    showToast(err.message || "Erro ao carregar ação.", "error");
+  }
+}
+
+export async function loadActionsView() {
+  initLeafletMap();
+
+  // Pré-carrega malha viária do GTA V em background para roteamento instantâneo
+  loadGtaRoadGraph().catch((err) => console.warn("Malha viária:", err));
+
+  // Garante que Leaflet recalcule dimensões ao sair do display:none
+  setTimeout(() => {
+    state.map?.invalidateSize();
+  }, 120);
+
+  try {
+    const data = await apiRequest("/api/actions");
+    state.actionsList = data.actions || [];
+
+    if (state.actionsList.length === 0) {
+      // Cria automaticamente a primeira ação tática para o usuário já sair marcando no mapa!
+      const created = await apiRequest("/api/actions", {
+        method: "POST",
+        body: {
+          title: "Operação Principal — Los Santos",
+          description: "Planejamento de saída, rota GPS nas ruas e posicionamento de equipes.",
+          mapStyle: "satellite",
+          routeColor: "#A855F7"
+        }
+      });
+      state.actionsList = [
+        {
+          id: created.action.id,
+          title: created.action.title,
+          teamsCount: 0
+        }
+      ];
+      await selectActionById(created.action.id);
+    } else {
+      const targetId =
+        state.currentAction && state.actionsList.some((a) => a.id === state.currentAction.id)
+          ? state.currentAction.id
+          : state.actionsList[0].id;
+      await selectActionById(targetId);
+    }
+  } catch (err) {
+    console.error("Erro ao carregar ações:", err);
+    showToast(err.message || "Falha ao carregar ações.", "error");
+  }
+}
+
+// =====================================================
+// MODAIS: NOVA AÇÃO E CRIAR/EDITAR EQUIPE COM MEMBROS
+// =====================================================
+function openNewActionModal() {
+  document.getElementById("new-action-form")?.reset();
+  document.getElementById("new-action-modal")?.classList.remove("hidden");
+  document.getElementById("new-action-title")?.focus();
+}
+
+function openTeamModal(team = null) {
+  if (!state.currentAction) {
+    showToast("Crie ou selecione uma ação antes de criar equipes.", "warning");
+    return;
+  }
+
+  const modal = document.getElementById("team-modal");
+  const titleEl = document.getElementById("team-modal-title");
+  document.getElementById("team-form-error")?.classList.add("hidden");
+
+  if (team) {
+    titleEl.textContent = "Editar Equipe & Membros";
+    document.getElementById("team-edit-id").value = String(team.id);
+    document.getElementById("team-name").value = team.name;
+    document.getElementById("team-role").value = team.roleLabel || "";
+    document.getElementById("team-color").value = team.color || "#DC2626";
+    state.modalMembersDraft = (team.members || []).map((m) => ({ name: m.name, role: m.role || "" }));
+  } else {
+    titleEl.textContent = "Criar Nova Equipe";
+    document.getElementById("team-form")?.reset();
+    document.getElementById("team-edit-id").value = "";
+    const nextColor = TEAM_COLORS[(state.currentAction.teams?.length || 0) % TEAM_COLORS.length].hex;
+    document.getElementById("team-color").value = nextColor;
+    state.modalMembersDraft = [];
+  }
+
+  renderTeamColorSwatches();
+  renderModalMembersList();
+  modal?.classList.remove("hidden");
+  document.getElementById("team-name")?.focus();
+  refreshIcons();
+}
+
+function renderTeamColorSwatches() {
+  const wrap = document.getElementById("team-color-swatches");
+  const hiddenInput = document.getElementById("team-color");
+  if (!wrap || !hiddenInput) return;
+
+  const selected = hiddenInput.value || "#DC2626";
+  wrap.innerHTML = TEAM_COLORS.map(
+    (c) => `
+      <button type="button" data-pick-color="${c.hex}" title="${c.name}" class="w-8 h-8 rounded-full border-2 transition ${
+        selected.toLowerCase() === c.hex.toLowerCase() ? "border-white scale-110" : "border-transparent opacity-75 hover:opacity-100"
+      }" style="background:${c.hex}"></button>
+    `
+  ).join("");
+
+  wrap.querySelectorAll("[data-pick-color]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      hiddenInput.value = btn.dataset.pickColor;
+      renderTeamColorSwatches();
+    });
+  });
+}
+
+function renderModalMembersList() {
+  const listEl = document.getElementById("team-members-draft-list");
+  if (!listEl) return;
+
+  if (state.modalMembersDraft.length === 0) {
+    listEl.innerHTML = `<p class="text-[11px] text-zinc-500 italic py-2 text-center">Nenhum membro adicionado ainda. Digite o nome acima e clique em Adicionar.</p>`;
+    return;
+  }
+
+  listEl.innerHTML = state.modalMembersDraft
+    .map(
+      (m, idx) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-nexa-bg/80 border border-white/[0.08] text-xs">
+          <div class="min-w-0">
+            <span class="font-semibold text-white">${escapeHtml(m.name)}</span>
+            ${m.role ? `<span class="text-zinc-400 ml-1.5 text-[11px]">• ${escapeHtml(m.role)}</span>` : ""}
+          </div>
+          <button type="button" data-remove-draft-member="${idx}" class="text-zinc-400 hover:text-red-400 p-1">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `
+    )
+    .join("");
+
+  listEl.querySelectorAll("[data-remove-draft-member]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.modalMembersDraft.splice(Number(btn.dataset.removeDraftMember), 1);
+      renderModalMembersList();
+    });
+  });
+
+  refreshIcons();
+}
+
+function addDraftMemberFromInputs() {
+  const nameInput = document.getElementById("team-member-name-input");
+  const roleInput = document.getElementById("team-member-role-input");
+  const name = nameInput?.value.trim() || "";
+  const role = roleInput?.value.trim() || "";
+  if (!name) return;
+
+  state.modalMembersDraft.push({ name, role });
+  nameInput.value = "";
+  if (roleInput) roleInput.value = "";
+  renderModalMembersList();
+  nameInput.focus();
+}
+
+export function initActions() {
+  if (state.initialized) return;
+  state.initialized = true;
+
+  // Popula locais rápidos de Los Santos
+  const landmarkSelect = document.getElementById("gta-landmark-select");
+  if (landmarkSelect) {
+    landmarkSelect.innerHTML =
+      `<option value="">Ir para local...</option>` +
+      LANDMARKS.map((l, i) => `<option value="${i}">${escapeHtml(l.label)}</option>`).join("");
+    landmarkSelect.addEventListener("change", () => {
+      const idx = landmarkSelect.value;
+      if (idx === "" || !state.map) return;
+      const lm = LANDMARKS[Number(idx)];
+      if (lm) {
+        state.map.setView([lm.y, lm.x], lm.zoom, { animate: true });
+      }
+      landmarkSelect.value = "";
+    });
+  }
+
+  // Trocar ação salva
+  document.getElementById("action-select")?.addEventListener("change", (e) => {
+    const id = Number(e.target.value);
+    if (id) selectActionById(id);
+  });
+
+  // Botão Nova Ação
+  document.getElementById("btn-new-action")?.addEventListener("click", openNewActionModal);
+
+  // Excluir Ação atual
+  document.getElementById("btn-delete-action")?.addEventListener("click", async () => {
+    if (!state.currentAction) return;
+    if (!window.confirm(`Excluir a ação "${state.currentAction.title}" e todas as equipes dela?`)) return;
+    try {
+      await apiRequest(`/api/actions/${state.currentAction.id}`, { method: "DELETE" });
+      showToast("Ação excluída.", "info");
+      state.currentAction = null;
+      await loadActionsView();
+    } catch (err) {
+      showToast(err.message || "Erro ao excluir ação.", "error");
+    }
+  });
+
+  // Submit Nova Ação
+  document.getElementById("new-action-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = document.getElementById("new-action-title").value.trim();
+    const description = document.getElementById("new-action-desc").value.trim();
+    if (title.length < 2) return;
+
+    try {
+      const data = await apiRequest("/api/actions", {
+        method: "POST",
+        body: { title, description, mapStyle: "satellite", routeColor: "#A855F7" }
+      });
+      document.getElementById("new-action-modal")?.classList.add("hidden");
+      state.actionsList.unshift({ id: data.action.id, title: data.action.title, teamsCount: 0 });
+      await selectActionById(data.action.id);
+      showToast(`Ação "${data.action.title}" criada!`, "success");
+    } catch (err) {
+      showToast(err.message || "Erro ao criar ação.", "error");
+    }
+  });
+
+  // Ferramentas do Mapa (Navegar / Marcar Saída / Traçar Rota GPS)
+  document.querySelectorAll("[data-map-tool]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTool(btn.dataset.mapTool);
+    });
+  });
+
+  // Estilo do Mapa (Satélite / Atlas / Ruas)
+  document.querySelectorAll("[data-map-style]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const style = btn.dataset.mapStyle;
+      applyMapStyle(style);
+      if (state.currentAction) {
+        state.currentAction.mapStyle = style;
+        scheduleSaveAction();
+      }
+    });
+  });
+
+  // Cor da linha GPS
+  document.getElementById("action-route-color")?.addEventListener("change", async (e) => {
+    if (!state.currentAction) return;
+    state.currentAction.routeColor = e.target.value;
+    await renderRouteAndWaypoints();
+    scheduleSaveAction();
+  });
+
+  // Desfazer último ponto da rota
+  document.getElementById("btn-undo-waypoint")?.addEventListener("click", async () => {
+    if (!state.currentAction) return;
+    if ((state.currentAction.waypoints || []).length > 0) {
+      state.currentAction.waypoints.pop();
+    } else if (state.currentAction.startX !== null) {
+      state.currentAction.startX = null;
+      state.currentAction.startY = null;
+    } else {
+      return;
+    }
+    await renderRouteAndWaypoints();
+    scheduleSaveAction();
+  });
+
+  // Limpar rota inteira
+  document.getElementById("btn-clear-route")?.addEventListener("click", async () => {
+    if (!state.currentAction) return;
+    if (!window.confirm("Limpar o ponto de saída e toda a rota GPS desta ação?")) return;
+    state.currentAction.startX = null;
+    state.currentAction.startY = null;
+    state.currentAction.waypoints = [];
+    state.currentAction.routeDistanceM = 0;
+    await renderRouteAndWaypoints();
+    scheduleSaveAction();
+    showToast("Rota GPS limpa.", "info");
+  });
+
+  // Criar Equipe
+  document.getElementById("btn-open-team-modal")?.addEventListener("click", () => openTeamModal(null));
+  document.getElementById("btn-add-draft-member")?.addEventListener("click", addDraftMemberFromInputs);
+  document.getElementById("team-member-name-input")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      addDraftMemberFromInputs();
+    }
+  });
+
+  // Salvar Equipe (Criar ou Editar)
+  document.getElementById("team-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.currentAction) return;
+
+    // Se usuário digitou um nome no campo mas esqueceu de clicar "+" antes de salvar, inclui automaticamente!
+    const pendingName = document.getElementById("team-member-name-input")?.value.trim();
+    if (pendingName) addDraftMemberFromInputs();
+
+    const teamId = document.getElementById("team-edit-id").value;
+    const errorEl = document.getElementById("team-form-error");
+    errorEl?.classList.add("hidden");
+
+    const payload = {
+      name: document.getElementById("team-name").value.trim(),
+      roleLabel: document.getElementById("team-role").value.trim(),
+      color: document.getElementById("team-color").value || "#DC2626",
+      members: state.modalMembersDraft
+    };
+
+    try {
+      const url = teamId
+        ? `/api/actions/${state.currentAction.id}/teams/${teamId}`
+        : `/api/actions/${state.currentAction.id}/teams`;
+      const method = teamId ? "PUT" : "POST";
+
+      const data = await apiRequest(url, { method, body: payload });
+      if (teamId) {
+        const idx = state.currentAction.teams.findIndex((t) => t.id === Number(teamId));
+        if (idx !== -1) state.currentAction.teams[idx] = data.team;
+      } else {
+        state.currentAction.teams.push(data.team);
+      }
+
+      document.getElementById("team-modal")?.classList.add("hidden");
+      renderTeamMarkers();
+      renderTeamsPanel();
+
+      // Se acabou de criar equipe sem posição, já ativa posicionamento para facilitar!
+      if (!teamId) {
+        showToast(`Equipe "${data.team.name}" criada! Clique no mapa para posicioná-la.`, "success");
+        setTool("team", data.team.id);
+      } else {
+        showToast(`Equipe "${data.team.name}" atualizada!`, "success");
+      }
+    } catch (err) {
+      if (errorEl) {
+        errorEl.textContent = err.message || "Erro ao salvar equipe.";
+        errorEl.classList.remove("hidden");
+      }
+    }
+  });
+}

@@ -478,3 +478,209 @@ select.nexa-input option {
     transform: translateY(0%);
   }
 }
+
+/* ===================================================== */
+/* MAPA TÁTICO GTA V (ABA AÇÕES)                         */
+/* ===================================================== */
+.map-tool-btn,
+.map-style-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+.map-tool-btn:hover,
+.map-style-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+}
+.map-tool-btn.active,
+.map-style-btn.active {
+  color: #ffffff;
+  background: rgba(153, 27, 27, 0.38);
+  border-color: rgba(220, 38, 38, 0.65);
+}
+
+#gta-tactical-map.cursor-crosshair-mode {
+  cursor: crosshair !important;
+}
+#gta-tactical-map.cursor-crosshair-mode .leaflet-grab {
+  cursor: crosshair !important;
+}
+
+.leaflet-container {
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #0f0f13 !important;
+  color: #fafafa !important;
+  border: 1px solid rgba(185, 28, 28, 0.45) !important;
+  border-radius: 0.85rem !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85) !important;
+}
+.leaflet-popup-tip {
+  background: #0f0f13 !important;
+}
+.leaflet-popup-close-button {
+  color: #a1a1aa !important;
+}
+
+.gta-popup {
+  min-width: 150px;
+}
+.gta-popup-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.gta-popup-meta {
+  font-size: 0.68rem;
+  font-family: "JetBrains Mono", monospace;
+  color: #a1a1aa;
+  margin-top: 2px;
+}
+.gta-popup-hint {
+  font-size: 0.68rem;
+  color: #71717a;
+  margin-top: 4px;
+}
+.gta-popup-members {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gta-popup-member {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: #e4e4e7;
+}
+.gta-popup-role {
+  color: #c8a46b;
+  font-size: 0.65rem;
+}
+.gta-popup-btn-del {
+  margin-top: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(185, 28, 28, 0.28);
+  border: 1px solid rgba(220, 38, 38, 0.5);
+  color: #fca5a5;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gta-popup-btn-del:hover {
+  background: rgba(185, 28, 28, 0.48);
+  color: #ffffff;
+}
+
+/* Marcador SAÍDA */
+.gta-pin-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.95);
+  border: 2px solid #34d399;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+}
+.gta-pin-start .pin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+/* Marcador Waypoint GPS */
+.gta-pin-wp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #09090d;
+  border: 2.5px solid #a855f7;
+  color: #ffffff;
+  font-size: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+}
+.gta-pin-wp.is-dest {
+  width: 42px;
+  border-radius: 999px;
+  background: #7f1d1d;
+  border-color: #ef4444;
+}
+
+/* Marcador Equipe no Mapa */
+.gta-pin-team {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(12, 12, 16, 0.94);
+  border: 2px solid var(--team-color, #dc2626);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+.gta-pin-team .team-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.gta-pin-team .team-name {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gta-pin-team .team-count {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* Animação do fluxo da linha GPS */
+.gta-gps-flow-line {
+  animation: gpsFlowDash 1.2s linear infinite;
+}
+@keyframes gpsFlowDash {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

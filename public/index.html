@@ -38,6 +38,8 @@
 
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -194,6 +196,10 @@
               <i data-lucide="shopping-bag" class="w-4 h-4"></i>
               <span>Vendas</span>
             </button>
+            <button type="button" data-nav="acoes" class="nav-desktop-btn">
+              <i data-lucide="map" class="w-4 h-4"></i>
+              <span>Ações</span>
+            </button>
             <button type="button" data-nav="registro" class="nav-desktop-btn relative">
               <i data-lucide="truck" class="w-4 h-4"></i>
               <span>Registro</span>
@@ -279,6 +285,132 @@
 
         <!-- Lista de Pedidos -->
         <div id="orders-list-container" class="space-y-3"></div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- VIEW: AÇÕES (MAPA TÁTICO GTA V + ROTAS GPS + EQUIPES) -->
+      <!-- ===================================================== -->
+      <section id="view-acoes" class="hidden space-y-4">
+        <!-- Cabeçalho da Ação + Seletor -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="text-xs font-semibold uppercase tracking-[0.14em] text-red-400">Planejamento Tático GTA V</p>
+              <span id="action-save-status" class="text-[11px] font-mono text-zinc-500">Salvo</span>
+            </div>
+            <h1 id="action-current-title" class="font-brand text-xl sm:text-2xl font-bold text-white tracking-wide mt-0.5 truncate">Ações & Rotas GPS</h1>
+            <p id="action-current-desc" class="text-xs text-zinc-400 mt-0.5 truncate">Marque o local de saída, trace rotas pelas ruas do GTA V e posicione suas equipes.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="action-select" class="nexa-input py-2 text-xs w-full sm:w-56"></select>
+            <button type="button" id="btn-new-action" class="nexa-btn-primary px-3.5 py-2 text-xs font-bold shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Nova Ação</span>
+            </button>
+            <button type="button" id="btn-delete-action" class="nexa-btn-danger px-2.5 py-2 text-xs shrink-0" title="Excluir ação atual">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grade Principal: Mapa GTA V (8 cols) + Painel de Equipes (4 cols) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- COLUNA MAPA -->
+          <div class="lg:col-span-8 space-y-2.5">
+            <!-- Barra de Ferramentas Táticas -->
+            <div class="nexa-card p-2.5 sm:p-3 rounded-2xl space-y-2.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-map-tool="navigate" class="map-tool-btn active">
+                  <i data-lucide="hand" class="w-3.5 h-3.5"></i>
+                  <span>Navegar</span>
+                </button>
+                <button type="button" data-map-tool="start" class="map-tool-btn">
+                  <i data-lucide="flag" class="w-3.5 h-3.5 text-emerald-400"></i>
+                  <span>Marcar Saída</span>
+                </button>
+                <button type="button" data-map-tool="route" class="map-tool-btn">
+                  <i data-lucide="navigation" class="w-3.5 h-3.5 text-purple-400"></i>
+                  <span>Traçar Rota GPS</span>
+                </button>
+
+                <div class="flex items-center gap-1 ml-auto">
+                  <button type="button" id="btn-undo-waypoint" class="nexa-btn-secondary px-2.5 py-1.5 text-[11px]" title="Desfazer último ponto">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Desfazer</span>
+                  </button>
+                  <button type="button" id="btn-clear-route" class="nexa-btn-danger px-2.5 py-1.5 text-[11px]" title="Limpar rota">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Limpar</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Linha secundária: Estilo do mapa, cor do GPS, atalho de local e distância -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/[0.06] text-xs">
+                <div class="flex items-center gap-1">
+                  <button type="button" data-map-style="satellite" class="map-style-btn active">Satélite</button>
+                  <button type="button" data-map-style="atlas" class="map-style-btn">Atlas</button>
+                  <button type="button" data-map-style="grid" class="map-style-btn">Ruas</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="action-route-color" class="nexa-input py-1 px-2 text-[11px] w-auto" title="Cor da linha GPS">
+                    <option value="#A855F7">GPS Roxo (FiveM)</option>
+                    <option value="#EF4444">GPS Vermelho Capone</option>
+                    <option value="#F59E0B">GPS Dourado</option>
+                    <option value="#10B981">GPS Verde</option>
+                    <option value="#06B6D4">GPS Ciano</option>
+                  </select>
+
+                  <select id="gta-landmark-select" class="nexa-input py-1 px-2 text-[11px] w-auto"></select>
+                </div>
+              </div>
+
+              <!-- Dica da ferramenta ativa -->
+              <div id="map-tool-hint" class="hidden text-[11px] font-medium text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2"></div>
+            </div>
+
+            <!-- Container do Mapa GTA V Realista -->
+            <div class="relative rounded-2xl overflow-hidden border border-red-900/40 shadow-2xl">
+              <div id="gta-tactical-map" class="w-full h-[58vh] min-h-[380px] sm:h-[600px] z-10"></div>
+
+              <!-- HUD discreto de distância e coordenadas no canto inferior do mapa -->
+              <div class="pointer-events-none absolute bottom-3 left-3 right-3 z-[400] flex items-center justify-between gap-2">
+                <div class="bg-black/80 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 flex items-center gap-3 text-[11px] font-mono">
+                  <span class="text-purple-300 font-bold flex items-center gap-1">
+                    <i data-lucide="route" class="w-3.5 h-3.5"></i>
+                    <span id="action-route-distance">0 m</span>
+                  </span>
+                  <span class="text-zinc-500">|</span>
+                  <span id="action-route-points" class="text-zinc-300">0 pontos</span>
+                </div>
+                <div id="gta-map-coords" class="hidden sm:block bg-black/80 backdrop-blur-md border border-white/10 rounded-xl px-3 py-1.5 text-[10px] font-mono text-zinc-400">
+                  X: 0  Y: 0
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLUNA EQUIPES & MEMBROS -->
+          <div class="lg:col-span-4 nexa-card rounded-2xl p-4 space-y-3.5">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.07]">
+              <div>
+                <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="users" class="w-4 h-4 text-red-400"></i>
+                  <span>Equipes da Ação</span>
+                </h2>
+                <p class="text-[11px] text-zinc-400 mt-0.5">Crie equipes, cadastre membros e posicione no mapa.</p>
+              </div>
+              <button type="button" id="btn-open-team-modal" class="nexa-btn-primary px-3 py-1.5 text-xs font-bold shrink-0">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Equipe</span>
+              </button>
+            </div>
+
+            <div id="action-teams-list" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
       </section>
 
       <!-- ===================================================== -->
@@ -580,6 +712,10 @@
         <button type="button" data-nav="vendas" class="nav-mobile-btn">
           <i data-lucide="shopping-bag" class="w-5 h-5"></i>
           <span>Vendas</span>
+        </button>
+        <button type="button" data-nav="acoes" class="nav-mobile-btn">
+          <i data-lucide="map" class="w-5 h-5"></i>
+          <span>Ações</span>
         </button>
         <button type="button" data-nav="registro" class="nav-mobile-btn relative">
           <i data-lucide="truck" class="w-5 h-5"></i>
@@ -1012,6 +1148,88 @@
         <div class="flex gap-2 justify-end pt-1">
           <button type="button" data-close-modal="reset-pass-modal" class="nexa-btn-secondary px-4 py-2 text-xs">Cancelar</button>
           <button type="submit" class="nexa-btn-primary px-4 py-2 text-xs font-semibold">Atualizar Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: CRIAR NOVA AÇÃO TÁTICA                         -->
+  <!-- ===================================================== -->
+  <div id="new-action-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="nexa-card w-full max-w-md rounded-2xl p-5 space-y-4 border-red-800/40">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Criar Nova Ação</h3>
+        <button type="button" data-close-modal="new-action-modal" class="nexa-icon-close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="new-action-form" class="space-y-3.5">
+        <div>
+          <label for="new-action-title" class="nexa-label">Nome da Ação *</label>
+          <input id="new-action-title" type="text" required placeholder="Ex: Banco Central / Joalheria / Fuga Norte" class="nexa-input" />
+        </div>
+        <div>
+          <label for="new-action-desc" class="nexa-label">Observações / Briefing (opcional)</label>
+          <textarea id="new-action-desc" rows="2" placeholder="Ex: 2 carros na frente, contenção no túnel..." class="nexa-input"></textarea>
+        </div>
+        <div class="flex gap-2 justify-end pt-1">
+          <button type="button" data-close-modal="new-action-modal" class="nexa-btn-secondary px-4 py-2 text-xs">Cancelar</button>
+          <button type="submit" class="nexa-btn-primary px-4 py-2 text-xs font-bold">Criar Ação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- MODAL: CRIAR / EDITAR EQUIPE & MEMBROS                -->
+  <!-- ===================================================== -->
+  <div id="team-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+    <div class="nexa-modal-sheet w-full sm:max-w-md max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <h3 id="team-modal-title" class="text-base font-bold text-white">Criar Nova Equipe</h3>
+        <button type="button" data-close-modal="team-modal" class="nexa-icon-close">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="team-form" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="team-edit-id" />
+        <input type="hidden" id="team-color" value="#DC2626" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="team-name" class="nexa-label">Nome da Equipe *</label>
+            <input id="team-name" type="text" required placeholder="Ex: Equipe Alpha" class="nexa-input" />
+          </div>
+          <div>
+            <label for="team-role" class="nexa-label">Função (opcional)</label>
+            <input id="team-role" type="text" placeholder="Ex: Fuga / Contenção / Sniper" class="nexa-input" />
+          </div>
+        </div>
+
+        <div>
+          <label class="nexa-label">Cor da Equipe no Mapa</label>
+          <div id="team-color-swatches" class="flex items-center gap-2.5 pt-0.5"></div>
+        </div>
+
+        <div class="space-y-2.5 pt-1 border-t border-white/[0.07]">
+          <label class="nexa-label mb-0">Membros da Equipe (Nomes)</label>
+          <div class="flex gap-2">
+            <input id="team-member-name-input" type="text" placeholder="Nome do membro" class="nexa-input flex-1 text-xs py-2" />
+            <input id="team-member-role-input" type="text" placeholder="Cargo (opc.)" class="nexa-input w-28 text-xs py-2" />
+            <button type="button" id="btn-add-draft-member" class="nexa-btn-secondary px-3 py-2 text-xs shrink-0" title="Adicionar membro">
+              <i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>
+            </button>
+          </div>
+          <div id="team-members-draft-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        </div>
+
+        <div id="team-form-error" class="hidden text-xs text-red-200 bg-red-950/60 border border-red-700/40 rounded-xl px-3.5 py-2.5"></div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" data-close-modal="team-modal" class="nexa-btn-secondary flex-1 py-2.5 text-xs font-semibold">Cancelar</button>
+          <button type="submit" class="nexa-btn-primary flex-1 py-2.5 text-xs font-bold">Salvar Equipe</button>
         </div>
       </form>
     </div>

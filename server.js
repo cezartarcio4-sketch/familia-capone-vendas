@@ -11,6 +11,7 @@ const productsRoutes = require("./src/routes/products.routes");
 const usersRoutes = require("./src/routes/users.routes");
 const ordersRoutes = require("./src/routes/orders.routes");
 const dashboardRoutes = require("./src/routes/dashboard.routes");
+const actionsRoutes = require("./src/routes/actions.routes");
 
 const app = express();
 const PORT = parseInt(process.env.PORT, 10) || 5500;
@@ -109,6 +110,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/products", productsRoutes);
 app.use("/api/users", usersRoutes);
 app.use("/api/orders", ordersRoutes);
+app.use("/api/actions", actionsRoutes);
 app.use("/api", dashboardRoutes);
 
 // 404 para rotas /api desconhecidas

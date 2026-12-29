@@ -240,6 +240,35 @@ async function setupPostgresSchema() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS tactical_actions (
+      id SERIAL PRIMARY KEY,
+      title TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      map_style TEXT NOT NULL DEFAULT 'satellite',
+      route_color TEXT NOT NULL DEFAULT '#A855F7',
+      start_x DOUBLE PRECISION,
+      start_y DOUBLE PRECISION,
+      waypoints_json TEXT NOT NULL DEFAULT '[]',
+      route_distance_m INTEGER NOT NULL DEFAULT 0,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_by_name TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tactical_teams (
+      id SERIAL PRIMARY KEY,
+      action_id INTEGER NOT NULL REFERENCES tactical_actions(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      role_label TEXT DEFAULT '',
+      color TEXT NOT NULL DEFAULT '#DC2626',
+      pos_x DOUBLE PRECISION,
+      pos_y DOUBLE PRECISION,
+      members_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
     CREATE INDEX IF NOT EXISTS idx_orders_approved_at ON orders(approved_at);
@@ -247,6 +276,7 @@ async function setupPostgresSchema() {
     CREATE INDEX IF NOT EXISTS idx_orders_seller ON orders(seller_id);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id);
+    CREATE INDEX IF NOT EXISTS idx_tactical_teams_action ON tactical_teams(action_id);
   `);
 
   // Migração segura para BIGINT nas colunas monetárias (suporta valores altos de RP sem overflow de 32 bits)
@@ -357,12 +387,44 @@ function setupSqliteSchema() {
       FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
     );
 
+    CREATE TABLE IF NOT EXISTS tactical_actions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      description TEXT DEFAULT '',
+      map_style TEXT NOT NULL DEFAULT 'satellite',
+      route_color TEXT NOT NULL DEFAULT '#A855F7',
+      start_x REAL,
+      start_y REAL,
+      waypoints_json TEXT NOT NULL DEFAULT '[]',
+      route_distance_m INTEGER NOT NULL DEFAULT 0,
+      created_by INTEGER,
+      created_by_name TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tactical_teams (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      action_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      role_label TEXT DEFAULT '',
+      color TEXT NOT NULL DEFAULT '#DC2626',
+      pos_x REAL,
+      pos_y REAL,
+      members_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (action_id) REFERENCES tactical_actions(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
     CREATE INDEX IF NOT EXISTS idx_orders_approved_at ON orders(approved_at);
     CREATE INDEX IF NOT EXISTS idx_orders_seller ON orders(seller_id);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_audit_entity ON audit_logs(entity_type, entity_id);
+    CREATE INDEX IF NOT EXISTS idx_tactical_teams_action ON tactical_teams(action_id);
   `);
 
   // Migrações idempotentes para bancos SQLite já existentes
