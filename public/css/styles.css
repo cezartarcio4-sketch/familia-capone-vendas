@@ -1,0 +1,557 @@
+:root {
+  --nexa-bg: #090b10;
+  --nexa-surface: #111622;
+  --nexa-elevated: #171e2e;
+  --nexa-border: rgba(255, 255, 255, 0.08);
+  --nexa-indigo: #6366f1;
+  --nexa-cyan: #06b6d4;
+  --nexa-emerald: #10b981;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: var(--nexa-bg);
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+/* Marca & Glows */
+.nexa-logo-mark {
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #06b6d4 100%);
+}
+
+.auth-glow-top {
+  position: absolute;
+  top: -120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 480px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(6, 182, 212, 0.06) 55%, transparent 75%);
+  pointer-events: none;
+  filter: blur(20px);
+}
+
+.auth-glow-bottom {
+  position: absolute;
+  bottom: -140px;
+  right: -80px;
+  width: 360px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+  filter: blur(24px);
+}
+
+/* Cards */
+.nexa-card {
+  background: linear-gradient(180deg, rgba(23, 30, 46, 0.72) 0%, rgba(17, 22, 34, 0.92) 100%);
+  border: 1px solid var(--nexa-border);
+  box-shadow: 0 12px 30px -15px rgba(0, 0, 0, 0.65);
+}
+
+.nexa-kpi-card {
+  background: linear-gradient(180deg, rgba(23, 30, 46, 0.78) 0%, rgba(17, 22, 34, 0.95) 100%);
+  border: 1px solid var(--nexa-border);
+  border-radius: 1rem;
+  padding: 1rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.nexa-kpi-card:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.nexa-menu-tile {
+  background: linear-gradient(180deg, rgba(23, 30, 46, 0.75) 0%, rgba(17, 22, 34, 0.95) 100%);
+  border: 1px solid var(--nexa-border);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  transition: all 0.2s ease;
+}
+
+.nexa-menu-tile:hover {
+  border-color: rgba(99, 102, 241, 0.4);
+  transform: translateY(-1px);
+  background: rgba(23, 30, 46, 0.95);
+}
+
+/* Formulários */
+.nexa-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  margin-bottom: 0.4rem;
+}
+
+.nexa-input {
+  width: 100%;
+  background: rgba(9, 11, 16, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  color: #f8fafc;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nexa-input:focus {
+  border-color: rgba(99, 102, 241, 0.75);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+}
+
+.nexa-input::placeholder {
+  color: #64748b;
+}
+
+select.nexa-input option {
+  background-color: #111622;
+  color: #f8fafc;
+}
+
+/* Cards de seleção (Forma de pagamento / Foi pago) */
+.nexa-choice-card {
+  display: block;
+  cursor: pointer;
+}
+.nexa-choice-card .choice-box {
+  background: rgba(9, 11, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  transition: all 0.18s ease;
+}
+.nexa-choice-card:hover .choice-box {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* Botões */
+.nexa-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+  color: #ffffff;
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.nexa-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.nexa-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nexa-btn-emerald {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.5);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.nexa-btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.nexa-btn-emerald:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nexa-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.nexa-btn-secondary:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.nexa-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 0.75rem;
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.nexa-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.28);
+  color: #ffffff;
+}
+
+.nexa-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.65rem;
+  transition: background 0.18s ease, color 0.18s ease;
+  cursor: pointer;
+}
+.nexa-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nexa-icon-close {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  transition: all 0.15s ease;
+}
+.nexa-icon-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+/* Navegação Desktop & Mobile */
+.nav-desktop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #94a3b8;
+  transition: all 0.18s ease;
+}
+.nav-desktop-btn:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.05);
+}
+.nav-desktop-btn.active {
+  color: #ffffff;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+}
+
+.nav-mobile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.25rem;
+  border-radius: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #94a3b8;
+  transition: all 0.18s ease;
+}
+.nav-mobile-btn.active {
+  color: #818cf8;
+  background: rgba(99, 102, 241, 0.14);
+}
+
+/* Pills & Subtabs */
+.period-pill,
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.period-pill:hover,
+.status-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+}
+.period-pill.active,
+.status-tab.active {
+  color: #ffffff;
+  background: rgba(99, 102, 241, 0.22);
+  border-color: rgba(99, 102, 241, 0.55);
+}
+
+.admin-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #94a3b8;
+  white-space: nowrap;
+  transition: all 0.18s ease;
+}
+.admin-subtab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.admin-subtab.active {
+  color: #ffffff;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+}
+
+/* Modal Sheet (Mobile Bottom Sheet -> Desktop Centered Card) */
+.nexa-modal-sheet {
+  background: #111622;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 1.25rem 1.25rem 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.7);
+  animation: sheetSlideUp 0.22s ease-out;
+}
+@media (min-width: 640px) {
+  .nexa-modal-sheet {
+    border-radius: 1.25rem;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===================================================== */
+/* ANIMAÇÃO DA IMPRESSORA TÉRMICA                        */
+/* ===================================================== */
+.printer-housing {
+  background: linear-gradient(180deg, #1e2536 0%, #121723 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 1rem 1rem 0.5rem 0.5rem;
+  padding: 0.9rem 1.1rem 0.75rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65);
+  position: relative;
+  z-index: 10;
+}
+
+.printer-led {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+.printer-led.printing {
+  background: #22d3ee;
+  box-shadow: 0 0 10px #22d3ee;
+  animation: ledBlink 0.45s infinite alternate;
+}
+.printer-led.done {
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+  animation: none;
+}
+
+@keyframes ledBlink {
+  from { opacity: 0.35; }
+  to { opacity: 1; }
+}
+
+.printer-slot {
+  height: 12px;
+  background: #05070b;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.95);
+  position: relative;
+  overflow: hidden;
+}
+
+.printer-scan-beam {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: 34%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+  opacity: 0;
+}
+.printer-scan-beam.active {
+  opacity: 1;
+  animation: scanHead 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes scanHead {
+  from { left: 0%; }
+  to { left: 66%; }
+}
+
+.printer-paper-stage {
+  margin: -6px 14px 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 5;
+  padding-bottom: 12px;
+}
+
+.thermal-paper {
+  background: #faf9f5;
+  color: #0f172a;
+  padding: 1.35rem 1.2rem 1.65rem;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+  position: relative;
+  transform-origin: top center;
+}
+
+.thermal-paper.animating {
+  animation: thermalExtrude 2.15s cubic-bezier(0.22, 0.78, 0.25, 1) forwards;
+}
+
+@keyframes thermalExtrude {
+  0% {
+    transform: translateY(-96%);
+  }
+  22% {
+    transform: translateY(-74%);
+  }
+  44% {
+    transform: translateY(-50%);
+  }
+  68% {
+    transform: translateY(-24%);
+  }
+  86% {
+    transform: translateY(-8%);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+.thermal-paper .receipt-line {
+  opacity: 1;
+}
+
+.thermal-paper.animating .receipt-line {
+  opacity: 0;
+  animation: receiptLinePrint 0.28s ease-out forwards;
+  animation-delay: var(--line-delay, 0ms);
+}
+
+@keyframes receiptLinePrint {
+  from {
+    opacity: 0;
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.thermal-serrated-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 10px;
+  background-image:
+    linear-gradient(135deg, #faf9f5 50%, transparent 50%),
+    linear-gradient(225deg, #faf9f5 50%, transparent 50%);
+  background-position: 0 0;
+  background-size: 12px 12px;
+  background-repeat: repeat-x;
+}
+
+/* ===================================================== */
+/* IMPRESSÃO REAL (@media print)                         */
+/* ===================================================== */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  body > *:not(#receipt-modal) {
+    display: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  #receipt-modal {
+    position: static !important;
+    display: block !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  .printer-paper-stage {
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .thermal-paper {
+    box-shadow: none !important;
+    transform: none !important;
+    animation: none !important;
+    width: 80mm !important;
+    margin: 0 auto !important;
+    padding: 8mm 5mm !important;
+    background: #ffffff !important;
+  }
+  .thermal-paper .receipt-line {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+  .thermal-serrated-edge {
+    display: none !important;
+  }
+}
