@@ -684,3 +684,129 @@ select.nexa-input option {
     stroke-dashoffset: 0;
   }
 }
+
+/* Ícone $ Vibe Bank no mapa GTA V */
+.gta-pin-bank {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.72);
+  border: 1.5px solid rgba(220, 38, 38, 0.75);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 10px rgba(220, 38, 38, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+.gta-pin-bank:hover {
+  transform: scale(1.22);
+  border-color: #f87171;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9), 0 0 16px rgba(239, 68, 68, 0.75);
+}
+.gta-pin-bank .bank-dollar {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ef4444;
+  -webkit-text-stroke: 1.1px #060608;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.gta-bank-tooltip {
+  background: rgba(12, 12, 16, 0.94) !important;
+  border: 1px solid rgba(220, 38, 38, 0.5) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75) !important;
+}
+.gta-bank-tooltip::before {
+  border-right-color: rgba(220, 38, 38, 0.5) !important;
+}
+
+.gta-bank-popup {
+  min-width: 225px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gta-bank-popup-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gta-bank-popup-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(153, 27, 27, 0.25);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  color: #ef4444;
+  font-size: 20px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.gta-bank-popup-cat {
+  font-size: 11px;
+  font-weight: 700;
+  color: #4ade80;
+}
+.gta-bank-popup-area {
+  font-size: 11px;
+  color: #a1a1aa;
+}
+.gta-bank-popup-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.gta-bank-btn-dest {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+}
+.gta-bank-btn-dest:hover {
+  filter: brightness(1.1);
+}
+.gta-bank-btn-sec {
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gta-bank-btn-sec:hover {
+  background: rgba(185, 28, 28, 0.35);
+  border-color: rgba(220, 38, 38, 0.55);
+}
+.gta-bank-team-row {
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.gta-bank-team-select {
+  width: 100%;
+  background: #060608;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  color: #f4f4f5;
+  font-size: 11px;
+  padding: 5px 8px;
+  outline: none;
+}

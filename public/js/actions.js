@@ -25,6 +25,16 @@ const MAP_STYLE_CONFIG = {
   }
 };
 
+const VIBE_BANKS = [
+  { id: "vb-senora", name: "Vibe Bank", area: "Deserto Grand Senora", x: 1169, y: 2719 },
+  { id: "vb-pacific", name: "Vibe Bank", area: "Vinewood / Banco Central", x: 240, y: 169 },
+  { id: "vb-burton", name: "Vibe Bank", area: "Burton / Hawick", x: -357, y: -44 },
+  { id: "vb-alta", name: "Vibe Bank", area: "Alta / Hawick", x: 317, y: -276 },
+  { id: "vb-legion", name: "Vibe Bank", area: "Legion Square / Praça", x: 157, y: -1041 },
+  { id: "vb-delperro", name: "Vibe Bank", area: "Del Perro / Rockford", x: -1210, y: -322 },
+  { id: "vb-chumash", name: "Vibe Bank", area: "Great Ocean Hwy / Chumash", x: -2966, y: 497 }
+];
+
 const LANDMARKS = [
   { label: "Centro / Praça", x: 195, y: -934, zoom: 4 },
   { label: "Banco Central (Pacific)", x: 246, y: 223, zoom: 4 },
@@ -51,6 +61,8 @@ const state = {
   routeLayerGroup: null,
   markersLayerGroup: null,
   teamsLayerGroup: null,
+  banksLayerGroup: null,
+  showBanks: true,
   actionsList: [],
   currentAction: null,
   tool: "navigate", // navigate | start | route | team
@@ -123,10 +135,12 @@ function initLeafletMap() {
   });
 
   state.routeLayerGroup = L.layerGroup().addTo(state.map);
+  state.banksLayerGroup = L.layerGroup().addTo(state.map);
   state.markersLayerGroup = L.layerGroup().addTo(state.map);
   state.teamsLayerGroup = L.layerGroup().addTo(state.map);
 
   applyMapStyle("satellite");
+  renderVibeBanks();
 
   state.map.on("click", handleMapClick);
   state.map.on("mousemove", (e) => {
@@ -135,6 +149,181 @@ function initLeafletMap() {
       coordEl.textContent = `X: ${Math.round(e.latlng.lng)}  Y: ${Math.round(e.latlng.lat)}`;
     }
   });
+}
+
+function renderVibeBanks() {
+  if (!state.map || !window.L || !state.banksLayerGroup) return;
+  const L = window.L;
+  state.banksLayerGroup.clearLayers();
+
+  if (!state.showBanks) return;
+
+  for (const bank of VIBE_BANKS) {
+    const icon = L.divIcon({
+      className: "gta-bank-marker",
+      html: `
+        <div class="gta-pin-bank" title="Vibe Bank — ${escapeHtml(bank.area)}">
+          <span class="bank-dollar">$</span>
+        </div>
+      `,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+
+    const marker = L.marker([bank.y, bank.x], {
+      icon,
+      zIndexOffset: 420
+    }).addTo(state.banksLayerGroup);
+
+    marker.bindTooltip(`Vibe Bank • ${bank.area}`, {
+      direction: "right",
+      offset: [12, 0],
+      className: "gta-bank-tooltip"
+    });
+
+    marker.on("click", async (ev) => {
+      // Se estiver em modo de marcação (Saída, Rota GPS ou Posicionar Equipe), já executa direto na coordenada exata do banco!
+      if (state.tool !== "navigate") {
+        L.DomEvent.stopPropagation(ev);
+        if (!state.currentAction) {
+          showToast("Crie ou selecione uma Ação primeiro.", "warning");
+          return;
+        }
+        if (state.tool === "start") {
+          state.currentAction.startX = bank.x;
+          state.currentAction.startY = bank.y;
+          await renderRouteAndWaypoints();
+          scheduleSaveAction();
+          showToast(`Saída marcada em Vibe Bank (${bank.area})!`, "success");
+          setTool("route");
+          return;
+        }
+        if (state.tool === "route") {
+          if (state.currentAction.startX === null || state.currentAction.startY === null) {
+            state.currentAction.startX = bank.x;
+            state.currentAction.startY = bank.y;
+            await renderRouteAndWaypoints();
+            scheduleSaveAction();
+            showToast(`Saída definida em Vibe Bank (${bank.area})! Clique no próximo destino.`, "info");
+            return;
+          }
+          const wps = state.currentAction.waypoints || [];
+          if (wps.length >= 25) {
+            showToast("Limite máximo de 25 pontos atingido.", "warning");
+            return;
+          }
+          wps.push({ x: bank.x, y: bank.y, label: `Vibe Bank (${bank.area})` });
+          state.currentAction.waypoints = wps;
+          await renderRouteAndWaypoints();
+          scheduleSaveAction();
+          showToast(`Destino adicionado: Vibe Bank (${bank.area})`, "success");
+          return;
+        }
+        if (state.tool === "team" && state.placingTeamId) {
+          const team = (state.currentAction.teams || []).find((t) => t.id === state.placingTeamId);
+          if (team) {
+            await updateTeamPosition(team, bank.x, bank.y);
+            setTool("navigate");
+          }
+          return;
+        }
+      }
+
+      // Em modo Navegar, abre o card interativo do Vibe Bank
+      const teams = state.currentAction?.teams || [];
+      const distFromStart =
+        state.currentAction && state.currentAction.startX !== null && state.currentAction.startY !== null
+          ? formatDistance(Math.hypot(bank.x - state.currentAction.startX, bank.y - state.currentAction.startY))
+          : null;
+
+      const teamOptionsHtml =
+        teams.length > 0
+          ? `
+            <div class="gta-bank-team-row">
+              <select class="gta-bank-team-select" data-bank-team-select="${bank.id}">
+                <option value="">Posicionar equipe aqui...</option>
+                ${teams.map((t) => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join("")}
+              </select>
+            </div>
+          `
+          : "";
+
+      const popupHtml = `
+        <div class="gta-bank-popup">
+          <div class="gta-bank-popup-head">
+            <div class="gta-bank-popup-icon">$</div>
+            <div class="min-w-0">
+              <div class="gta-popup-title">Vibe Bank</div>
+              <div class="gta-bank-popup-cat">Bancos e dinheiro${distFromStart ? ` • ~${distFromStart} da saída` : ""}</div>
+              <div class="gta-bank-popup-area">${escapeHtml(bank.area)}</div>
+            </div>
+          </div>
+          <div class="gta-popup-meta">X ${bank.x}  Y ${bank.y}</div>
+          <div class="gta-bank-popup-actions">
+            <button type="button" class="gta-bank-btn-dest" data-bank-act="dest" data-bank-id="${bank.id}">Marcar destino</button>
+            <button type="button" class="gta-bank-btn-sec" data-bank-act="start" data-bank-id="${bank.id}">Saída</button>
+            <button type="button" class="gta-bank-btn-sec" data-bank-act="zoom" data-bank-id="${bank.id}">Aproximar</button>
+          </div>
+          ${teamOptionsHtml}
+        </div>
+      `;
+
+      marker.unbindPopup();
+      marker.bindPopup(popupHtml, { maxWidth: 270 }).openPopup();
+
+      setTimeout(() => {
+        document.querySelectorAll(`[data-bank-id="${bank.id}"]`).forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const act = btn.dataset.bankAct;
+            if (act === "zoom") {
+              state.map.setView([bank.y, bank.x], 5, { animate: true });
+              return;
+            }
+            if (!state.currentAction) {
+              showToast("Selecione uma Ação primeiro.", "warning");
+              return;
+            }
+            if (act === "start") {
+              state.currentAction.startX = bank.x;
+              state.currentAction.startY = bank.y;
+              state.map.closePopup();
+              await renderRouteAndWaypoints();
+              scheduleSaveAction();
+              showToast(`Saída marcada: Vibe Bank (${bank.area})`, "success");
+            } else if (act === "dest") {
+              if (state.currentAction.startX === null || state.currentAction.startY === null) {
+                state.currentAction.startX = bank.x;
+                state.currentAction.startY = bank.y;
+                state.map.closePopup();
+                await renderRouteAndWaypoints();
+                scheduleSaveAction();
+                showToast(`Vibe Bank (${bank.area}) definido como saída! Agora marque o destino.`, "info");
+                setTool("route");
+              } else {
+                const wps = state.currentAction.waypoints || [];
+                wps.push({ x: bank.x, y: bank.y, label: `Vibe Bank (${bank.area})` });
+                state.currentAction.waypoints = wps;
+                state.map.closePopup();
+                await renderRouteAndWaypoints();
+                scheduleSaveAction();
+                showToast(`Rota GPS traçada até Vibe Bank (${bank.area})!`, "success");
+              }
+            }
+          });
+        });
+
+        const teamSel = document.querySelector(`[data-bank-team-select="${bank.id}"]`);
+        teamSel?.addEventListener("change", async () => {
+          const teamId = Number(teamSel.value);
+          if (!teamId || !state.currentAction) return;
+          const team = (state.currentAction.teams || []).find((t) => t.id === teamId);
+          if (!team) return;
+          state.map.closePopup();
+          await updateTeamPosition(team, bank.x, bank.y);
+        });
+      }, 20);
+    });
+  }
 }
 
 function applyMapStyle(styleKey) {
@@ -859,22 +1048,38 @@ export function initActions() {
   if (state.initialized) return;
   state.initialized = true;
 
-  // Popula locais rápidos de Los Santos
+  // Popula locais rápidos de Los Santos + os 7 Vibe Banks
   const landmarkSelect = document.getElementById("gta-landmark-select");
   if (landmarkSelect) {
     landmarkSelect.innerHTML =
       `<option value="">Ir para local...</option>` +
-      LANDMARKS.map((l, i) => `<option value="${i}">${escapeHtml(l.label)}</option>`).join("");
+      `<optgroup label="Vibe Bank ($)">` +
+      VIBE_BANKS.map((b, i) => `<option value="bank:${i}">$ Vibe Bank — ${escapeHtml(b.area)}</option>`).join("") +
+      `</optgroup>` +
+      `<optgroup label="Pontos de Los Santos">` +
+      LANDMARKS.map((l, i) => `<option value="lm:${i}">${escapeHtml(l.label)}</option>`).join("") +
+      `</optgroup>`;
+
     landmarkSelect.addEventListener("change", () => {
-      const idx = landmarkSelect.value;
-      if (idx === "" || !state.map) return;
-      const lm = LANDMARKS[Number(idx)];
-      if (lm) {
-        state.map.setView([lm.y, lm.x], lm.zoom, { animate: true });
+      const val = landmarkSelect.value;
+      if (!val || !state.map) return;
+      if (val.startsWith("bank:")) {
+        const b = VIBE_BANKS[Number(val.split(":")[1])];
+        if (b) state.map.setView([b.y, b.x], 5, { animate: true });
+      } else if (val.startsWith("lm:")) {
+        const lm = LANDMARKS[Number(val.split(":")[1])];
+        if (lm) state.map.setView([lm.y, lm.x], lm.zoom, { animate: true });
       }
       landmarkSelect.value = "";
     });
   }
+
+  // Toggle exibir/ocultar ícones $ Vibe Bank
+  document.getElementById("btn-toggle-banks")?.addEventListener("click", (e) => {
+    state.showBanks = !state.showBanks;
+    e.currentTarget.classList.toggle("active", state.showBanks);
+    renderVibeBanks();
+  });
 
   // Trocar ação salva
   document.getElementById("action-select")?.addEventListener("change", (e) => {
