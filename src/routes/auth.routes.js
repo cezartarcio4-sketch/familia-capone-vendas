@@ -14,8 +14,17 @@ const {
 
 const router = express.Router();
 
-function isIframeEmbedRequest(req) {
-  return String(req?.headers?.["x-embed-mode"] || "").toLowerCase() === "iframe";
+function shouldReturnBearerToken(req) {
+  const embedMode = String(req?.headers?.["x-embed-mode"] || "").toLowerCase();
+  const clientMode = String(req?.headers?.["x-client-mode"] || "").toLowerCase();
+  const origin = String(req?.headers?.origin || "").toLowerCase();
+  return (
+    embedMode === "iframe" ||
+    embedMode === "nui" ||
+    clientMode === "api" ||
+    clientMode === "nui" ||
+    origin.includes("cfx-nui-")
+  );
 }
 
 async function getUserCount(exec = { queryOne }) {
@@ -94,12 +103,14 @@ router.post("/setup", async (req, res, next) => {
       return newId;
     });
 
-    const { rawToken } = await createSession(userId);
+    const { rawToken, expiresAt } = await createSession(userId);
     setSessionCookie(res, rawToken, req);
     const user = await getUserBySessionToken(rawToken);
     const payload = { user };
-    if (isIframeEmbedRequest(req)) {
+    if (shouldReturnBearerToken(req)) {
+      payload.token = rawToken;
       payload.embedToken = rawToken;
+      payload.expiresAt = expiresAt;
     }
     return res.status(201).json(payload);
   } catch (err) {
@@ -134,7 +145,7 @@ router.post("/login", async (req, res, next) => {
       return res.status(403).json({ error: "Esta conta está desativada. Contate um administrador." });
     }
 
-    const { rawToken } = await createSession(Number(row.id));
+    const { rawToken, expiresAt } = await createSession(Number(row.id));
     setSessionCookie(res, rawToken, req);
     const user = await getUserBySessionToken(rawToken);
 
@@ -148,8 +159,10 @@ router.post("/login", async (req, res, next) => {
     });
 
     const payload = { user };
-    if (isIframeEmbedRequest(req)) {
+    if (shouldReturnBearerToken(req)) {
+      payload.token = rawToken;
       payload.embedToken = rawToken;
+      payload.expiresAt = expiresAt;
     }
     return res.json(payload);
   } catch (err) {

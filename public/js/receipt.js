@@ -1,4 +1,4 @@
-import { apiRequest } from "./api.js";
+import { apiRequest, getPublicOrigin } from "./api.js";
 import { showToast, refreshIcons } from "./utils.js";
 import { renderReceiptToImage } from "./receipt-image.js";
 
@@ -12,12 +12,12 @@ let animationTimer = null;
 
 function getReceiptShareUrl(order) {
   const token = order.shareToken || String(order.orderNumber || order.id).replace(/[^0-9a-zA-Z_-]/g, "");
-  return `${window.location.origin}/comprovante/${encodeURIComponent(token)}`;
+  return `${getPublicOrigin()}/comprovante/${encodeURIComponent(token)}`;
 }
 
 function getDirectImageUrl(order) {
   const token = order.shareToken || String(order.orderNumber || order.id).replace(/[^0-9a-zA-Z_-]/g, "");
-  return `${window.location.origin}/img/${encodeURIComponent(token)}.png`;
+  return `${getPublicOrigin()}/img/${encodeURIComponent(token)}.png`;
 }
 
 async function copyTextSafe(text) {
@@ -89,7 +89,7 @@ export async function syncReceiptImageToServer(order, preRenderedDataUrl = "") {
     order.shareToken = res.shareToken;
   }
   if (res?.imagePath) {
-    return `${window.location.origin}${res.imagePath}`;
+    return `${getPublicOrigin()}${res.imagePath}`;
   }
   return res?.imageUrl || getDirectImageUrl(order);
 }

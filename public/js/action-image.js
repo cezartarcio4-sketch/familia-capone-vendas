@@ -1,3 +1,5 @@
+import { resolveApiUrl } from "./api.js";
+
 const TILE_BASE = "https://cdn.jsdelivr.net/gh/Trusted-Studios/mapStyles@main";
 
 const MAP_STYLE_URLS = {
@@ -69,7 +71,7 @@ function loadImageCors(src) {
 
 async function getBrandLogo() {
   if (cachedBrandLogo) return cachedBrandLogo;
-  cachedBrandLogo = await loadImageCors("/api/brand-logo");
+  cachedBrandLogo = await loadImageCors(resolveApiUrl("/api/brand-logo"));
   return cachedBrandLogo;
 }
 

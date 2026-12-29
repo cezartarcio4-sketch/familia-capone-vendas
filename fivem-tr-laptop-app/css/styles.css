@@ -1,0 +1,913 @@
+:root {
+  --capone-bg: #060608;
+  --capone-surface: #0f0f13;
+  --capone-elevated: #16161c;
+  --capone-border: rgba(255, 255, 255, 0.075);
+  --capone-crimson: #991b1b;
+  --capone-crimson-bright: #b91c1c;
+  --capone-crimson-glow: rgba(185, 28, 28, 0.35);
+  --capone-gold: #c8a46b;
+  --capone-emerald: #10b981;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  background-color: var(--capone-bg);
+}
+
+.font-brand {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+/* Linha carmesim discreta no topo da página */
+.capone-top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #7f1d1d 22%, #dc2626 50%, #7f1d1d 78%, transparent 100%);
+  z-index: 70;
+  pointer-events: none;
+}
+
+/* Scrollbar discreta */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(185, 28, 28, 0.28);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(185, 28, 28, 0.5);
+}
+
+/* Glows sutis Preto + Vermelho Escuro */
+.auth-glow-top {
+  position: absolute;
+  top: -130px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 520px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(153, 27, 27, 0.28) 0%, rgba(127, 29, 29, 0.08) 55%, transparent 75%);
+  pointer-events: none;
+  filter: blur(24px);
+}
+
+.auth-glow-bottom {
+  position: absolute;
+  bottom: -150px;
+  right: -90px;
+  width: 380px;
+  height: 280px;
+  background: radial-gradient(circle, rgba(127, 29, 29, 0.16) 0%, transparent 70%);
+  pointer-events: none;
+  filter: blur(28px);
+}
+
+/* Cards Noir Capone */
+.nexa-card {
+  background: linear-gradient(180deg, rgba(22, 22, 28, 0.84) 0%, rgba(15, 15, 19, 0.96) 100%);
+  border: 1px solid var(--capone-border);
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.82);
+}
+
+.nexa-kpi-card {
+  background: linear-gradient(180deg, rgba(22, 22, 28, 0.86) 0%, rgba(14, 14, 18, 0.97) 100%);
+  border: 1px solid var(--capone-border);
+  border-radius: 1rem;
+  padding: 1rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.nexa-kpi-card:hover {
+  border-color: rgba(185, 28, 28, 0.42);
+}
+
+.capone-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(185, 28, 28, 0.45), rgba(200, 164, 107, 0.25), rgba(185, 28, 28, 0.45), transparent);
+}
+
+/* Formulários */
+.nexa-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a1a1aa;
+  margin-bottom: 0.4rem;
+}
+
+.nexa-input {
+  width: 100%;
+  background: rgba(6, 6, 8, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  color: #fafafa;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nexa-input:focus {
+  border-color: rgba(185, 28, 28, 0.8);
+  box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.25);
+}
+
+.nexa-input::placeholder {
+  color: #52525b;
+}
+
+select.nexa-input option {
+  background-color: #0f0f13;
+  color: #fafafa;
+}
+
+/* Cards de seleção (Forma de pagamento / Foi pago) */
+.nexa-choice-card {
+  display: block;
+  cursor: pointer;
+}
+.nexa-choice-card .choice-box {
+  background: rgba(6, 6, 8, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  transition: all 0.18s ease;
+}
+.nexa-choice-card:hover .choice-box {
+  border-color: rgba(185, 28, 28, 0.45);
+}
+
+/* Botões */
+.nexa-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+  color: #ffffff;
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  box-shadow: 0 10px 24px -10px rgba(185, 28, 28, 0.65);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.nexa-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+  transform: translateY(-1px);
+}
+.nexa-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nexa-btn-emerald {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+  color: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.45);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+.nexa-btn-emerald:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+.nexa-btn-emerald:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nexa-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.045);
+  color: #e4e4e7;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.nexa-btn-secondary:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.16);
+  border-color: rgba(185, 28, 28, 0.35);
+  color: #ffffff;
+}
+
+.nexa-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border-radius: 0.75rem;
+  background: rgba(153, 27, 27, 0.22);
+  color: #fca5a5;
+  border: 1px solid rgba(220, 38, 38, 0.4);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.nexa-btn-danger:hover {
+  background: rgba(185, 28, 28, 0.38);
+  color: #ffffff;
+}
+
+.nexa-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.65rem;
+  transition: background 0.18s ease, color 0.18s ease;
+  cursor: pointer;
+}
+.nexa-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.nexa-icon-close {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #a1a1aa;
+  transition: all 0.15s ease;
+}
+.nexa-icon-close:hover {
+  background: rgba(185, 28, 28, 0.2);
+  color: #ffffff;
+}
+
+/* Navegação Desktop & Mobile */
+.nav-desktop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.7rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  border: 1px solid transparent;
+  transition: all 0.18s ease;
+}
+.nav-desktop-btn:hover {
+  color: #fafafa;
+  background: rgba(255, 255, 255, 0.045);
+}
+.nav-desktop-btn.active {
+  color: #ffffff;
+  background: rgba(153, 27, 27, 0.26);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+.nav-mobile-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.25rem;
+  border-radius: 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  transition: all 0.18s ease;
+}
+.nav-mobile-btn.active {
+  color: #f87171;
+  background: rgba(153, 27, 27, 0.24);
+}
+
+/* Pills & Subtabs */
+.period-pill,
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.075);
+  transition: all 0.18s ease;
+  cursor: pointer;
+}
+.period-pill:hover,
+.status-tab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+.period-pill.active,
+.status-tab.active {
+  color: #ffffff;
+  background: rgba(153, 27, 27, 0.34);
+  border-color: rgba(220, 38, 38, 0.6);
+}
+
+.admin-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: all 0.18s ease;
+}
+.admin-subtab:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+.admin-subtab.active {
+  color: #ffffff;
+  background: rgba(153, 27, 27, 0.28);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+/* Modal Sheet (Mobile Bottom Sheet -> Desktop Centered Card) */
+.nexa-modal-sheet {
+  background: #0f0f13;
+  border: 1px solid rgba(185, 28, 28, 0.26);
+  border-radius: 1.25rem 1.25rem 0 0;
+  box-shadow: 0 -10px 44px rgba(0, 0, 0, 0.82);
+  animation: sheetSlideUp 0.22s ease-out;
+}
+@media (min-width: 640px) {
+  .nexa-modal-sheet {
+    border-radius: 1.25rem;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===================================================== */
+/* ANIMAÇÃO DA IMPRESSORA TÉRMICA (COMPROVANTE EM IMAGEM)*/
+/* ===================================================== */
+.printer-housing {
+  background: linear-gradient(180deg, #1b1619 0%, #0d0c0f 100%);
+  border: 1px solid rgba(185, 28, 28, 0.32);
+  border-radius: 1rem 1rem 0.5rem 0.5rem;
+  padding: 0.9rem 1.1rem 0.75rem;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.78);
+  position: relative;
+  z-index: 10;
+}
+
+.printer-led {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+}
+.printer-led.printing {
+  background: #ef4444;
+  box-shadow: 0 0 10px #ef4444;
+  animation: ledBlink 0.45s infinite alternate;
+}
+.printer-led.done {
+  background: #10b981;
+  box-shadow: 0 0 10px #10b981;
+  animation: none;
+}
+
+@keyframes ledBlink {
+  from { opacity: 0.3; }
+  to { opacity: 1; }
+}
+
+.printer-slot {
+  height: 12px;
+  background: #040406;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.98);
+  position: relative;
+  overflow: hidden;
+}
+
+.printer-scan-beam {
+  position: absolute;
+  inset: 2px auto 2px 0;
+  width: 36%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #dc2626, #f87171, transparent);
+  opacity: 0;
+}
+.printer-scan-beam.active {
+  opacity: 1;
+  animation: scanHead 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes scanHead {
+  from { left: 0%; }
+  to { left: 64%; }
+}
+
+.printer-paper-stage {
+  margin: -6px 10px 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 5;
+  padding-bottom: 10px;
+}
+
+.receipt-image-wrap {
+  transform-origin: top center;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.72));
+}
+
+.receipt-image-wrap.animating {
+  animation: thermalExtrude 1.85s cubic-bezier(0.22, 0.78, 0.25, 1) forwards;
+}
+
+@keyframes thermalExtrude {
+  0% {
+    transform: translateY(-96%);
+  }
+  25% {
+    transform: translateY(-72%);
+  }
+  50% {
+    transform: translateY(-45%);
+  }
+  75% {
+    transform: translateY(-18%);
+  }
+  100% {
+    transform: translateY(0%);
+  }
+}
+
+/* ===================================================== */
+/* MAPA TÁTICO GTA V (ABA AÇÕES)                         */
+/* ===================================================== */
+.map-tool-btn,
+.map-style-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.42rem 0.75rem;
+  border-radius: 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #a1a1aa;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+.map-tool-btn:hover,
+.map-style-btn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.09);
+}
+.map-tool-btn.active,
+.map-style-btn.active {
+  color: #ffffff;
+  background: rgba(153, 27, 27, 0.38);
+  border-color: rgba(220, 38, 38, 0.65);
+}
+
+#gta-tactical-map.cursor-crosshair-mode {
+  cursor: crosshair !important;
+}
+#gta-tactical-map.cursor-crosshair-mode .leaflet-grab {
+  cursor: crosshair !important;
+}
+
+.leaflet-container {
+  font-family: "Plus Jakarta Sans", sans-serif;
+}
+
+.leaflet-popup-content-wrapper {
+  background: #0f0f13 !important;
+  color: #fafafa !important;
+  border: 1px solid rgba(185, 28, 28, 0.45) !important;
+  border-radius: 0.85rem !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85) !important;
+}
+.leaflet-popup-tip {
+  background: #0f0f13 !important;
+}
+.leaflet-popup-close-button {
+  color: #a1a1aa !important;
+}
+
+.gta-popup {
+  min-width: 150px;
+}
+.gta-popup-title {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.gta-popup-meta {
+  font-size: 0.68rem;
+  font-family: "JetBrains Mono", monospace;
+  color: #a1a1aa;
+  margin-top: 2px;
+}
+.gta-popup-hint {
+  font-size: 0.68rem;
+  color: #71717a;
+  margin-top: 4px;
+}
+.gta-popup-members {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gta-popup-member {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: #e4e4e7;
+}
+.gta-popup-role {
+  color: #c8a46b;
+  font-size: 0.65rem;
+}
+.gta-popup-btn-del {
+  margin-top: 8px;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(185, 28, 28, 0.28);
+  border: 1px solid rgba(220, 38, 38, 0.5);
+  color: #fca5a5;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gta-popup-btn-del:hover {
+  background: rgba(185, 28, 28, 0.48);
+  color: #ffffff;
+}
+
+/* Marcador SAÍDA */
+.gta-pin-start {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(6, 78, 59, 0.95);
+  border: 2px solid #34d399;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+  white-space: nowrap;
+}
+.gta-pin-start .pin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
+/* Marcador Waypoint GPS */
+.gta-pin-wp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #09090d;
+  border: 2.5px solid #a855f7;
+  color: #ffffff;
+  font-size: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
+}
+.gta-pin-wp.is-dest {
+  width: 42px;
+  border-radius: 999px;
+  background: #7f1d1d;
+  border-color: #ef4444;
+}
+
+/* Marcador Equipe no Mapa — Personagem Azul 3D + Nome em Cima */
+.gta-team-marker {
+  background: transparent !important;
+  border: none !important;
+}
+.gta-pin-team-3d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 0.16s ease;
+}
+.gta-pin-team-3d:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+.gta-team-name-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 9px;
+  margin-bottom: 1px;
+  border-radius: 999px;
+  background: rgba(8, 12, 22, 0.94);
+  border: 1.5px solid #38bdf8;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), 0 0 10px rgba(56, 189, 248, 0.35);
+  white-space: nowrap;
+}
+.gta-team-name-tag .team-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.gta-team-name-tag .team-name {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gta-team-name-tag .team-count {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 9.5px;
+  padding: 0 4.5px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.22);
+  color: #bae6fd;
+}
+.gta-char-3d-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 6px rgba(56, 189, 248, 0.35));
+}
+.gta-char-3d-svg {
+  display: block;
+}
+
+/* Marcador Nota de Estratégia no Mapa (Ícone + Balão ao Lado) */
+.gta-note-marker {
+  background: transparent !important;
+  border: none !important;
+}
+.gta-pin-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.gta-note-icon-circle {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: rgba(12, 14, 20, 0.95);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), 0 0 10px rgba(245, 158, 11, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+.gta-pin-note:hover .gta-note-icon-circle {
+  transform: scale(1.12);
+}
+.gta-note-balloon {
+  position: relative;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: rgba(12, 14, 20, 0.95);
+  border: 1.5px solid rgba(245, 158, 11, 0.8);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 700;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.82);
+}
+.gta-note-balloon::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 6px solid rgba(245, 158, 11, 0.85);
+}
+
+/* Etiqueta no meio da Barreira Tática */
+.gta-barrier-badge-marker {
+  background: transparent !important;
+  border: none !important;
+}
+.gta-barrier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(127, 29, 29, 0.95);
+  border: 1.5px solid #facc15;
+  color: #fef08a;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+  cursor: pointer;
+}
+
+/* Animação do fluxo da linha GPS */
+.gta-gps-flow-line {
+  animation: gpsFlowDash 1.2s linear infinite;
+}
+@keyframes gpsFlowDash {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Ícone 💲 Vibe Bank no mapa GTA V */
+.gta-pin-bank {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: rgba(10, 10, 14, 0.78);
+  border: 1.5px solid rgba(220, 38, 38, 0.75);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 10px rgba(220, 38, 38, 0.35);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  cursor: pointer;
+}
+.gta-pin-bank:hover {
+  transform: scale(1.22);
+  border-color: #f87171;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9), 0 0 16px rgba(239, 68, 68, 0.75);
+}
+.gta-pin-bank .bank-dollar {
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+  user-select: none;
+}
+
+.gta-bank-tooltip {
+  background: rgba(12, 12, 16, 0.94) !important;
+  border: 1px solid rgba(220, 38, 38, 0.5) !important;
+  color: #ffffff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  padding: 3px 8px !important;
+  border-radius: 7px !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.75) !important;
+}
+.gta-bank-tooltip::before {
+  border-right-color: rgba(220, 38, 38, 0.5) !important;
+}
+
+.gta-bank-popup {
+  min-width: 225px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gta-bank-popup-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gta-bank-popup-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(153, 27, 27, 0.25);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+  font-size: 19px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.gta-bank-popup-cat {
+  font-size: 11px;
+  font-weight: 700;
+  color: #4ade80;
+}
+.gta-bank-popup-area {
+  font-size: 11px;
+  color: #a1a1aa;
+}
+.gta-bank-popup-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.gta-bank-btn-dest {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  border: none;
+  white-space: nowrap;
+}
+.gta-bank-btn-dest:hover {
+  filter: brightness(1.1);
+}
+.gta-bank-btn-sec {
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gta-bank-btn-sec:hover {
+  background: rgba(185, 28, 28, 0.35);
+  border-color: rgba(220, 38, 38, 0.55);
+}
+.gta-bank-team-row {
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.gta-bank-team-select {
+  width: 100%;
+  background: #060608;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+  color: #f4f4f5;
+  font-size: 11px;
+  padding: 5px 8px;
+  outline: none;
+}

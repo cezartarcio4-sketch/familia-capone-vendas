@@ -5,7 +5,8 @@ let loadPromise = null;
 export async function loadGtaRoadGraph() {
   if (graphData && adjacency) return { graphData, adjacency };
   if (!loadPromise) {
-    loadPromise = fetch("/data/gta-roads.json")
+    const roadsUrl = new URL("../data/gta-roads.json", import.meta.url).href;
+    loadPromise = fetch(roadsUrl)
       .then((res) => {
         if (!res.ok) throw new Error("Falha ao carregar malha viária do GTA V.");
         return res.json();

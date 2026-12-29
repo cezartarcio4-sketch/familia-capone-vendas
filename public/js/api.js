@@ -1,13 +1,42 @@
-const EMBED_TOKEN_KEY = "capone_iframe_sid";
+const EMBED_TOKEN_KEY = "capone_nui_sid";
 
 let onUnauthorizedCallback = null;
 let memoryEmbedToken = "";
 
+export function getApiBaseUrl() {
+  const winBase = typeof window !== "undefined" && typeof window.CAPONE_API_BASE === "string"
+    ? window.CAPONE_API_BASE.trim()
+    : "";
+  if (winBase) return winBase.replace(/\/+$/, "");
+
+  if (typeof document !== "undefined") {
+    const meta = document.querySelector('meta[name="capone-api-base"]');
+    const content = meta?.getAttribute("content")?.trim() || "";
+    if (content) return content.replace(/\/+$/, "");
+  }
+  return "";
+}
+
+export function resolveApiUrl(path) {
+  const raw = String(path || "");
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const base = getApiBaseUrl();
+  if (!base) return raw;
+  return raw.startsWith("/") ? `${base}${raw}` : `${base}/${raw}`;
+}
+
+export function getPublicOrigin() {
+  const base = getApiBaseUrl();
+  if (base) return base;
+  return typeof window !== "undefined" ? window.location.origin : "";
+}
+
 export function isEmbeddedContext() {
+  if (getApiBaseUrl()) return true;
   try {
+    if (window.location.hostname.startsWith("cfx-nui-")) return true;
     if (window.self !== window.top) return true;
   } catch (_) {
-    // Em iframes cross-origin (ex.: cfx-nui-tr_laptop), acessar window.top pode lançar SecurityError
     return true;
   }
   return window.location.pathname.startsWith("/laptop");
@@ -16,7 +45,7 @@ export function isEmbeddedContext() {
 function getEmbedToken() {
   if (memoryEmbedToken) return memoryEmbedToken;
   try {
-    const saved = window.sessionStorage.getItem(EMBED_TOKEN_KEY) || "";
+    const saved = window.localStorage.getItem(EMBED_TOKEN_KEY) || window.sessionStorage.getItem(EMBED_TOKEN_KEY) || "";
     if (saved) memoryEmbedToken = saved;
     return saved;
   } catch (_) {
@@ -29,11 +58,13 @@ function setEmbedToken(token) {
   try {
     if (memoryEmbedToken) {
       window.sessionStorage.setItem(EMBED_TOKEN_KEY, memoryEmbedToken);
+      window.localStorage.setItem(EMBED_TOKEN_KEY, memoryEmbedToken);
     } else {
       window.sessionStorage.removeItem(EMBED_TOKEN_KEY);
+      window.localStorage.removeItem(EMBED_TOKEN_KEY);
     }
   } catch (_) {
-    // Fallback em memória caso o CEF bloqueie sessionStorage dentro do iframe
+    // Fallback em memória caso o CEF bloqueie storage
   }
 }
 
@@ -51,7 +82,7 @@ export async function apiRequest(url, options = {}) {
   const headers = {};
 
   if (embedded) {
-    headers["X-Embed-Mode"] = "iframe";
+    headers["X-Embed-Mode"] = "nui";
     const token = getEmbedToken();
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -60,7 +91,7 @@ export async function apiRequest(url, options = {}) {
 
   const fetchOptions = {
     method,
-    credentials: "include",
+    credentials: getApiBaseUrl() ? "omit" : "include",
     headers
   };
 
@@ -73,7 +104,8 @@ export async function apiRequest(url, options = {}) {
     }
   }
 
-  const res = await fetch(url, fetchOptions);
+  const finalUrl = resolveApiUrl(url);
+  const res = await fetch(finalUrl, fetchOptions);
   let data = {};
   try {
     data = await res.json();
@@ -82,8 +114,9 @@ export async function apiRequest(url, options = {}) {
   }
 
   if (res.ok) {
-    if (embedded && data && typeof data.embedToken === "string" && data.embedToken) {
-      setEmbedToken(data.embedToken);
+    const newToken = data && (data.token || data.embedToken);
+    if (embedded && typeof newToken === "string" && newToken) {
+      setEmbedToken(newToken);
     }
     if (url.includes("/api/auth/logout")) {
       clearEmbedToken();

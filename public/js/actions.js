@@ -1,4 +1,4 @@
-import { apiRequest } from "./api.js";
+import { apiRequest, getPublicOrigin } from "./api.js";
 import { escapeHtml, showToast, refreshIcons } from "./utils.js";
 import { loadGtaRoadGraph, computeGpsRoute } from "./gta-gps.js";
 import { getBlueCharacter3DSvg, renderActionMapToImage } from "./action-image.js";
@@ -1165,7 +1165,7 @@ async function finalizeAndGenerateActionImage() {
     });
 
     const directUrl = uploaded?.imagePath
-      ? `${window.location.origin}${uploaded.imagePath}`
+      ? `${getPublicOrigin()}${uploaded.imagePath}`
       : uploaded?.imageUrl || "";
 
     state.lastGeneratedImageDataUrl = dataUrl;

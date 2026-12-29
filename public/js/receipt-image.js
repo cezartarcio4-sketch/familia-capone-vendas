@@ -1,3 +1,5 @@
+import { resolveApiUrl } from "./api.js";
+
 const brlFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL"
@@ -32,7 +34,7 @@ function loadBrandLogo() {
       resolve(img);
     };
     img.onerror = () => resolve(null);
-    img.src = "/api/brand-logo";
+    img.src = resolveApiUrl("/api/brand-logo");
   });
 }
 

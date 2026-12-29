@@ -20,23 +20,46 @@ const HOST = process.env.HOST || "0.0.0.0";
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 
-const EXTRA_FRAME_ANCESTORS = String(process.env.ALLOWED_FRAME_ANCESTORS || "")
+const EXTRA_CORS_ORIGINS = String(process.env.ALLOWED_CORS_ORIGINS || "")
   .split(/[,\s]+/)
-  .map((s) => s.trim())
+  .map((s) => s.trim().replace(/\/+$/, ""))
   .filter(Boolean);
 
-const FRAME_ANCESTORS_CSP = [
-  "'self'",
+const ALLOWED_CORS_ORIGINS = new Set([
   "https://cfx-nui-tr_laptop",
   "http://cfx-nui-tr_laptop",
-  ...EXTRA_FRAME_ANCESTORS
-].join(" ");
+  ...EXTRA_CORS_ORIGINS
+]);
+
+function isAllowedCorsOrigin(origin) {
+  if (!origin || typeof origin !== "string") return false;
+  const clean = origin.trim().replace(/\/+$/, "");
+  return ALLOWED_CORS_ORIGINS.has(clean);
+}
 
 app.use((_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Content-Security-Policy", `frame-ancestors ${FRAME_ANCESTORS_CSP}`);
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
   res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
   next();
+});
+
+// CORS restrito às origens autorizadas do FiveM (ex.: https://cfx-nui-tr_laptop) para integração NUI nativa
+app.use("/api", (req, res, next) => {
+  const origin = req.headers.origin;
+  if (isAllowedCorsOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Embed-Mode, X-Client-Mode");
+    res.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+  return next();
 });
 
 app.use(express.json({ limit: "6mb" }));
@@ -98,6 +121,8 @@ app.get("/api/brand-logo", async (_req, res) => {
     }
     res.setHeader("Content-Type", cachedLogoType);
     res.setHeader("Cache-Control", "public, max-age=86400");
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     return res.send(cachedLogoBuffer);
   } catch (_) {
     return res.status(502).end();
