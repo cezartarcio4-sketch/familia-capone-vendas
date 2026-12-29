@@ -685,15 +685,15 @@ select.nexa-input option {
   }
 }
 
-/* Ícone $ Vibe Bank no mapa GTA V */
+/* Ícone 💲 Vibe Bank no mapa GTA V */
 .gta-pin-bank {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  background: rgba(10, 10, 14, 0.72);
+  background: rgba(10, 10, 14, 0.78);
   border: 1.5px solid rgba(220, 38, 38, 0.75);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.85), 0 0 10px rgba(220, 38, 38, 0.35);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
@@ -705,13 +705,13 @@ select.nexa-input option {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.9), 0 0 16px rgba(239, 68, 68, 0.75);
 }
 .gta-pin-bank .bank-dollar {
-  font-family: "Plus Jakarta Sans", sans-serif;
-  font-size: 18px;
-  font-weight: 900;
+  font-size: 17px;
   line-height: 1;
-  color: #ef4444;
-  -webkit-text-stroke: 1.1px #060608;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.95));
+  user-select: none;
 }
 
 .gta-bank-tooltip {
@@ -745,9 +745,8 @@ select.nexa-input option {
   border-radius: 10px;
   background: rgba(153, 27, 27, 0.25);
   border: 1px solid rgba(220, 38, 38, 0.45);
-  color: #ef4444;
-  font-size: 20px;
-  font-weight: 900;
+  font-size: 19px;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;

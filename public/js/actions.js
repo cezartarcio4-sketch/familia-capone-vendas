@@ -241,11 +241,11 @@ function renderVibeBanks() {
       className: "gta-bank-marker",
       html: `
         <div class="gta-pin-bank" title="Vibe Bank — ${escapeHtml(bank.area)}">
-          <span class="bank-dollar">$</span>
+          <span class="bank-dollar" role="img" aria-label="Banco">💲</span>
         </div>
       `,
-      iconSize: [28, 28],
-      iconAnchor: [14, 14]
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
     });
 
     const marker = L.marker([bank.y, bank.x], {
@@ -331,7 +331,7 @@ function renderVibeBanks() {
       const popupHtml = `
         <div class="gta-bank-popup">
           <div class="gta-bank-popup-head">
-            <div class="gta-bank-popup-icon">$</div>
+            <div class="gta-bank-popup-icon">💲</div>
             <div class="min-w-0">
               <div class="gta-popup-title">Vibe Bank</div>
               <div class="gta-bank-popup-cat">Bancos e dinheiro${distFromStart ? ` • ~${distFromStart} da saída` : ""}</div>
