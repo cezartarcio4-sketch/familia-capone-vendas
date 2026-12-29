@@ -663,6 +663,26 @@
           </div>
         </div>
 
+        <!-- DESCONTO ADICIONAL OPCIONAL (%) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="order-extra-discount" class="nexa-label mb-0">Desconto Adicional (%) <span class="text-zinc-500 normal-case font-normal">— opcional</span></label>
+            <span class="text-[10px] text-zinc-500">Ex: 30% a 50%</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <input id="order-extra-discount" type="number" min="0" max="100" step="1" placeholder="0 (opcional)" class="nexa-input font-mono pr-8 py-2 text-xs sm:text-sm" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-zinc-400">%</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0" id="extra-discount-presets">
+              <button type="button" data-discount-preset="0" class="px-2.5 py-2 rounded-lg text-[11px] font-mono font-bold bg-white/5 hover:bg-red-950/60 border border-white/10 text-zinc-300 transition">0%</button>
+              <button type="button" data-discount-preset="30" class="px-2.5 py-2 rounded-lg text-[11px] font-mono font-bold bg-white/5 hover:bg-red-950/60 border border-white/10 text-zinc-300 transition">30%</button>
+              <button type="button" data-discount-preset="40" class="px-2.5 py-2 rounded-lg text-[11px] font-mono font-bold bg-white/5 hover:bg-red-950/60 border border-white/10 text-zinc-300 transition">40%</button>
+              <button type="button" data-discount-preset="50" class="px-2.5 py-2 rounded-lg text-[11px] font-mono font-bold bg-white/5 hover:bg-red-950/60 border border-white/10 text-zinc-300 transition">50%</button>
+            </div>
+          </div>
+        </div>
+
         <!-- FOI PAGO? -->
         <div>
           <label class="nexa-label">Foi Pago? *</label>
@@ -699,7 +719,7 @@
               <span id="order-subtotal-preview" class="font-mono font-semibold text-zinc-300">R$ 0,00</span>
             </div>
             <div class="flex items-center justify-between text-emerald-300">
-              <span class="font-semibold">Desconto Dinheiro Limpo (20%)</span>
+              <span id="order-discount-label" class="font-semibold">Desconto Aplicado</span>
               <span id="order-discount-preview" class="font-mono font-bold">- R$ 0,00</span>
             </div>
           </div>

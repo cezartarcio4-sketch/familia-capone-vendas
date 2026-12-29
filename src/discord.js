@@ -88,7 +88,13 @@ function buildReceiptTextBlock(order) {
   lines.push("--------------------------------");
   if (order.discountCents > 0) {
     lines.push(`Subtotal: ${formatBRL(order.subtotalCents)}`);
-    lines.push(`Desconto (${order.discountPercent}% Limpo): - ${formatBRL(order.discountCents)}`);
+    if (order.paymentMethod === "LIMPO") {
+      lines.push(`Desconto Limpo (20%)`);
+    }
+    if (Number(order.extraDiscountPercent || 0) > 0) {
+      lines.push(`Desconto Adicional (${order.extraDiscountPercent}%)`);
+    }
+    lines.push(`Desconto Total (${order.discountPercent}%): - ${formatBRL(order.discountCents)}`);
     lines.push(`VALOR TOTAL C/ DESCONTO: ${formatBRL(order.totalCents)}`);
   } else {
     lines.push(`VALOR TOTAL: ${formatBRL(order.totalCents)}`);
@@ -148,7 +154,7 @@ async function sendOrderWebhook(order, { eventType = "SALE_APPROVED", baseUrl = 
     { name: "Forma de Pagamento", value: payMethod, inline: true },
     { name: "Situação", value: payStatus, inline: true },
     {
-      name: order.discountCents > 0 ? "Valor Total (c/ 20% OFF)" : "Valor Total",
+      name: order.discountCents > 0 ? `Valor Total (c/ ${order.discountPercent}% OFF)` : "Valor Total",
       value: `**${formatBRL(order.totalCents)}**`,
       inline: true
     }

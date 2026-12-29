@@ -47,6 +47,20 @@ export function initSales({ onDataChanged }) {
     radio.addEventListener("change", () => recalculateOrderModal());
   });
 
+  document.getElementById("order-extra-discount")?.addEventListener("input", () => {
+    recalculateOrderModal();
+  });
+
+  document.querySelectorAll("[data-discount-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById("order-extra-discount");
+      if (!input) return;
+      const val = Number(btn.dataset.discountPreset || 0);
+      input.value = val > 0 ? String(val) : "";
+      recalculateOrderModal();
+    });
+  });
+
   document.querySelectorAll("#orders-status-tabs .status-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       statusFilter = tab.dataset.status || "";
@@ -144,7 +158,7 @@ function renderOrdersList() {
               </p>
             </div>
             <div class="text-right">
-              <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">${o.discountCents > 0 ? "Total c/ 20% OFF" : "Valor Total"}</span>
+              <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">${o.discountCents > 0 ? `Total c/ ${o.discountPercent}% OFF` : "Valor Total"}</span>
               <span class="text-lg font-mono font-extrabold ${o.status === "CANCELADO" ? "text-rose-400 line-through" : o.isPaid ? "text-emerald-400" : "text-amber-300"}">${formatBRL(o.totalCents)}</span>
               ${
                 o.discountCents > 0
@@ -277,6 +291,11 @@ export async function openOrderFormModal(draftOrder = null) {
     const paidRadio = document.querySelector(`input[name="order-is-paid"][value="${paidVal}"]`);
     if (paidRadio) paidRadio.checked = true;
 
+    const extraInput = document.getElementById("order-extra-discount");
+    if (extraInput) {
+      extraInput.value = Number(draftOrder.extraDiscountPercent || 0) > 0 ? String(draftOrder.extraDiscountPercent) : "";
+    }
+
     const existingItems = (draftOrder.items || []).slice(0, 3);
     if (existingItems.length === 0) {
       addOrderSlot();
@@ -292,6 +311,8 @@ export async function openOrderFormModal(draftOrder = null) {
     if (defaultMethod) defaultMethod.checked = true;
     const defaultPaid = document.querySelector('input[name="order-is-paid"][value="sim"]');
     if (defaultPaid) defaultPaid.checked = true;
+    const extraInput = document.getElementById("order-extra-discount");
+    if (extraInput) extraInput.value = "";
 
     addOrderSlot();
   }
@@ -441,17 +462,44 @@ function recalculateOrderModal() {
 
   const selectedMethod = document.querySelector('input[name="order-payment-method"]:checked')?.value || "DINHEIRO_SUJO";
   const isCleanMoney = selectedMethod === "LIMPO";
-  const discountCents = isCleanMoney ? Math.round(subtotalAllCents * 0.2) : 0;
+  const cleanPct = isCleanMoney ? 20 : 0;
+
+  const extraInput = document.getElementById("order-extra-discount");
+  const rawExtra = parseInt(extraInput?.value || "0", 10);
+  const extraPct = Number.isFinite(rawExtra) ? Math.max(0, Math.min(100, rawExtra)) : 0;
+
+  const totalDiscountPct = Math.min(100, cleanPct + extraPct);
+  const discountCents = totalDiscountPct > 0 ? Math.round((subtotalAllCents * totalDiscountPct) / 100) : 0;
   const grandTotalCents = Math.max(0, subtotalAllCents - discountCents);
 
+  const discountLabelEl = document.getElementById("order-discount-label");
   if (discountBox) {
-    discountBox.classList.toggle("hidden", !isCleanMoney);
+    discountBox.classList.toggle("hidden", totalDiscountPct <= 0);
+  }
+  if (discountLabelEl) {
+    if (isCleanMoney && extraPct > 0) {
+      discountLabelEl.textContent = `Desconto Limpo (20%) + Extra (${extraPct}%) = ${totalDiscountPct}%`;
+    } else if (isCleanMoney) {
+      discountLabelEl.textContent = "Desconto Dinheiro Limpo (20%)";
+    } else if (extraPct > 0) {
+      discountLabelEl.textContent = `Desconto Adicional (${extraPct}%)`;
+    }
   }
   if (subtotalPreviewEl) subtotalPreviewEl.textContent = formatBRL(subtotalAllCents);
   if (discountPreviewEl) discountPreviewEl.textContent = `- ${formatBRL(discountCents)}`;
   if (totalHeadingEl) {
-    totalHeadingEl.textContent = isCleanMoney ? "Valor Total com Desconto (20%)" : "Valor Total do Pedido";
+    totalHeadingEl.textContent =
+      totalDiscountPct > 0 ? `Valor Total com Desconto (${totalDiscountPct}%)` : "Valor Total do Pedido";
   }
+
+  // Destaca botão de atalho selecionado
+  document.querySelectorAll("[data-discount-preset]").forEach((btn) => {
+    const presetVal = Number(btn.dataset.discountPreset || 0);
+    const active = presetVal === extraPct;
+    btn.className = active
+      ? "px-2.5 py-2 rounded-lg text-[11px] font-mono font-bold bg-red-900/60 border border-red-500/70 text-white transition"
+      : "px-2.5 py-2 rounded-lg text-[11px] font-mono font-bold bg-white/5 hover:bg-red-950/60 border border-white/10 text-zinc-300 transition";
+  });
 
   if (counterEl) counterEl.textContent = `${slots.length} / 3 produtos`;
   if (addBtn) {
@@ -497,6 +545,14 @@ async function submitOrder(action) {
 
   const paymentMethod = document.querySelector('input[name="order-payment-method"]:checked')?.value || "DINHEIRO_SUJO";
   const isPaid = (document.querySelector('input[name="order-is-paid"]:checked')?.value || "sim") === "sim";
+  const rawExtraDiscount = parseInt(document.getElementById("order-extra-discount")?.value || "0", 10);
+  const extraDiscountPercent = Number.isFinite(rawExtraDiscount) ? Math.max(0, Math.min(100, rawExtraDiscount)) : 0;
+
+  if (rawExtraDiscount > 100 || rawExtraDiscount < 0) {
+    errorEl.textContent = "O desconto adicional deve ficar entre 0% e 100%.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
 
   const draftBtn = document.getElementById("btn-save-draft");
   const approveBtn = document.getElementById("btn-approve-order");
@@ -509,7 +565,7 @@ async function submitOrder(action) {
 
     const data = await apiRequest(url, {
       method,
-      body: { factionName, items, action, paymentMethod, isPaid }
+      body: { factionName, items, action, paymentMethod, isPaid, extraDiscountPercent }
     });
 
     document.getElementById("order-modal")?.classList.add("hidden");
@@ -643,11 +699,11 @@ export async function openOrderDetailModal(orderId) {
           </div>
         </div>
         <div class="text-right shrink-0">
-          <span class="block text-[10px] uppercase tracking-wider text-slate-400">${order.discountCents > 0 ? "Total c/ 20% OFF" : "Valor Total"}</span>
+          <span class="block text-[10px] uppercase tracking-wider text-slate-400">${order.discountCents > 0 ? `Total c/ ${order.discountPercent}% OFF` : "Valor Total"}</span>
           <span class="text-lg font-mono font-extrabold text-emerald-400">${formatBRL(order.totalCents)}</span>
           ${
             order.discountCents > 0
-              ? `<span class="block text-[10px] font-mono text-emerald-300">Desc.: -${formatBRL(order.discountCents)}</span>`
+              ? `<span class="block text-[10px] font-mono text-emerald-300">Desc. (${order.discountPercent}%): -${formatBRL(order.discountCents)}</span>`
               : ""
           }
         </div>

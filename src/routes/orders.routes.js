@@ -33,11 +33,30 @@ function normalizeIsPaid(raw) {
   return 1;
 }
 
-function applyPaymentDiscount(subtotalCents, paymentMethod) {
-  const discountPercent = paymentMethod === "LIMPO" ? CLEAN_DISCOUNT_PERCENT : 0;
+function normalizeExtraDiscountPercent(raw) {
+  if (raw === undefined || raw === null || raw === "") return 0;
+  const num = parseInt(String(raw).replace(/[^\d-]/g, ""), 10);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  if (num > 100) {
+    throw { status: 400, message: "O desconto adicional não pode ultrapassar 100%." };
+  }
+  return num;
+}
+
+function applyPaymentDiscount(subtotalCents, paymentMethod, extraDiscountPercent = 0) {
+  const cleanDiscountPercent = paymentMethod === "LIMPO" ? CLEAN_DISCOUNT_PERCENT : 0;
+  const extraPct = Math.max(0, Math.min(100, parseInt(extraDiscountPercent, 10) || 0));
+  const discountPercent = Math.min(100, cleanDiscountPercent + extraPct);
   const discountCents = discountPercent > 0 ? Math.round((subtotalCents * discountPercent) / 100) : 0;
   const totalCents = Math.max(0, subtotalCents - discountCents);
-  return { subtotalCents, discountPercent, discountCents, totalCents };
+  return {
+    subtotalCents,
+    cleanDiscountPercent,
+    extraDiscountPercent: extraPct,
+    discountPercent,
+    discountCents,
+    totalCents
+  };
 }
 
 async function getOrderWithItems(orderId) {
@@ -61,9 +80,11 @@ async function getOrderWithItems(orderId) {
 
   const subtotalCents = Number(order.subtotal_cents || order.total_cents || 0);
   const discountPercent = Number(order.discount_percent || 0);
+  const extraDiscountPercent = Number(order.extra_discount_percent || 0);
   const discountCents = Number(order.discount_cents || 0);
   const totalCents = Number(order.total_cents || 0);
   const paymentMethod = order.payment_method === "LIMPO" ? "LIMPO" : "DINHEIRO_SUJO";
+  const cleanDiscountPercent = paymentMethod === "LIMPO" ? CLEAN_DISCOUNT_PERCENT : 0;
   const isPaid = Boolean(Number(order.is_paid));
 
   return {
@@ -80,6 +101,8 @@ async function getOrderWithItems(orderId) {
     paymentMethodLabel: paymentMethod === "LIMPO" ? "Limpo (20% OFF)" : "Dinheiro Sujo",
     subtotalCents,
     subtotal: subtotalCents / 100,
+    cleanDiscountPercent,
+    extraDiscountPercent,
     discountPercent,
     discountCents,
     discount: discountCents / 100,
@@ -246,10 +269,11 @@ router.post("/", requireAuth, async (req, res, next) => {
   try {
     const paymentMethod = normalizePaymentMethod(req.body.paymentMethod);
     const isPaid = normalizeIsPaid(req.body.isPaid);
+    const extraDiscountPercent = normalizeExtraDiscountPercent(req.body.extraDiscountPercent);
 
     const orderId = await runInTransaction(async (tx) => {
       const { items, subtotalCents } = await validateAndComputeItems(req.body.items, tx);
-      const pricing = applyPaymentDiscount(subtotalCents, paymentMethod);
+      const pricing = applyPaymentDiscount(subtotalCents, paymentMethod, extraDiscountPercent);
       const now = nowIso();
       const orderNumber = await getNextOrderNumber(tx);
       const shareToken = generateShareToken(orderNumber);
@@ -261,11 +285,11 @@ router.post("/", requireAuth, async (req, res, next) => {
       const newOrderId = await tx.insertAndGetId(
         `INSERT INTO orders (
           order_number, share_token, faction_name, seller_id, seller_name_snapshot,
-          status, payment_method, subtotal_cents, discount_percent, discount_cents, total_cents,
+          status, payment_method, subtotal_cents, discount_percent, extra_discount_percent, discount_cents, total_cents,
           is_paid, paid_at, paid_confirmed_by, paid_confirmed_by_name,
           created_at, updated_at, approved_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           orderNumber,
           shareToken,
@@ -276,6 +300,7 @@ router.post("/", requireAuth, async (req, res, next) => {
           paymentMethod,
           pricing.subtotalCents,
           pricing.discountPercent,
+          pricing.extraDiscountPercent,
           pricing.discountCents,
           pricing.totalCents,
           isPaid,
@@ -377,10 +402,14 @@ router.put("/:id", requireAuth, async (req, res, next) => {
 
     const paymentMethod = normalizePaymentMethod(req.body.paymentMethod ?? existing.payment_method);
     const isPaid = req.body.isPaid === undefined ? Number(existing.is_paid ?? 1) : normalizeIsPaid(req.body.isPaid);
+    const extraDiscountPercent =
+      req.body.extraDiscountPercent === undefined
+        ? Number(existing.extra_discount_percent || 0)
+        : normalizeExtraDiscountPercent(req.body.extraDiscountPercent);
 
     await runInTransaction(async (tx) => {
       const { items, subtotalCents } = await validateAndComputeItems(req.body.items, tx);
-      const pricing = applyPaymentDiscount(subtotalCents, paymentMethod);
+      const pricing = applyPaymentDiscount(subtotalCents, paymentMethod, extraDiscountPercent);
       const now = nowIso();
       const approvedAt = action === "APROVADO" ? now : null;
       const paidAt = action === "APROVADO" && isPaid === 1 ? now : null;
@@ -390,7 +419,7 @@ router.put("/:id", requireAuth, async (req, res, next) => {
       await tx.execute(
         `UPDATE orders
          SET faction_name = ?, status = ?, payment_method = ?,
-             subtotal_cents = ?, discount_percent = ?, discount_cents = ?, total_cents = ?,
+             subtotal_cents = ?, discount_percent = ?, extra_discount_percent = ?, discount_cents = ?, total_cents = ?,
              is_paid = ?, paid_at = COALESCE(?, paid_at),
              paid_confirmed_by = COALESCE(?, paid_confirmed_by),
              paid_confirmed_by_name = CASE WHEN ? != '' THEN ? ELSE paid_confirmed_by_name END,
@@ -402,6 +431,7 @@ router.put("/:id", requireAuth, async (req, res, next) => {
           paymentMethod,
           pricing.subtotalCents,
           pricing.discountPercent,
+          pricing.extraDiscountPercent,
           pricing.discountCents,
           pricing.totalCents,
           isPaid,
@@ -487,6 +517,10 @@ router.post("/:id/approve", requireAuth, async (req, res, next) => {
 
     const paymentMethod = normalizePaymentMethod(req.body?.paymentMethod ?? existing.payment_method);
     const isPaid = req.body?.isPaid === undefined ? Number(existing.is_paid ?? 1) : normalizeIsPaid(req.body.isPaid);
+    const extraDiscountPercent =
+      req.body?.extraDiscountPercent === undefined
+        ? Number(existing.extra_discount_percent || 0)
+        : normalizeExtraDiscountPercent(req.body.extraDiscountPercent);
 
     await runInTransaction(async (tx) => {
       const currentItems = await tx.queryAll(`SELECT product_id, quantity FROM order_items WHERE order_id = ?`, [id]);
@@ -494,7 +528,7 @@ router.post("/:id/approve", requireAuth, async (req, res, next) => {
         currentItems.map((i) => ({ productId: Number(i.product_id), quantity: Number(i.quantity) })),
         tx
       );
-      const pricing = applyPaymentDiscount(subtotalCents, paymentMethod);
+      const pricing = applyPaymentDiscount(subtotalCents, paymentMethod, extraDiscountPercent);
 
       const now = nowIso();
       const paidAt = isPaid === 1 ? now : null;
@@ -504,7 +538,7 @@ router.post("/:id/approve", requireAuth, async (req, res, next) => {
       await tx.execute(
         `UPDATE orders
          SET status = 'APROVADO', payment_method = ?,
-             subtotal_cents = ?, discount_percent = ?, discount_cents = ?, total_cents = ?,
+             subtotal_cents = ?, discount_percent = ?, extra_discount_percent = ?, discount_cents = ?, total_cents = ?,
              is_paid = ?, paid_at = ?, paid_confirmed_by = ?, paid_confirmed_by_name = ?,
              approved_at = ?, updated_at = ?
          WHERE id = ?`,
@@ -512,6 +546,7 @@ router.post("/:id/approve", requireAuth, async (req, res, next) => {
           paymentMethod,
           pricing.subtotalCents,
           pricing.discountPercent,
+          pricing.extraDiscountPercent,
           pricing.discountCents,
           pricing.totalCents,
           isPaid,
@@ -735,6 +770,8 @@ async function getPublicReceiptByToken(token) {
     paymentMethod: full.paymentMethod,
     paymentMethodLabel: full.paymentMethodLabel,
     subtotalCents: full.subtotalCents,
+    cleanDiscountPercent: full.cleanDiscountPercent,
+    extraDiscountPercent: full.extraDiscountPercent,
     discountPercent: full.discountPercent,
     discountCents: full.discountCents,
     totalCents: full.totalCents,

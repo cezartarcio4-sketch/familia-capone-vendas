@@ -80,18 +80,20 @@ export async function renderReceiptToImage(order) {
   const logo = await loadBrandLogo();
   const items = order.items || [];
   const hasDiscount = Number(order.discountCents || 0) > 0;
+  const extraPct = Number(order.extraDiscountPercent || 0);
+  const isClean = order.paymentMethod === "LIMPO";
 
   const W = 760;
   const padX = 42;
   const contentW = W - padX * 2;
 
-  // Altura dinâmica exata conforme itens e desconto
+  // Altura dinâmica exata conforme itens e descontos
   const headerH = 210;
   const metaH = 216;
   const itemsHeaderH = 44;
   const itemRowH = 68;
   const itemsBlockH = itemsHeaderH + Math.max(1, items.length) * itemRowH + 14;
-  const totalsH = hasDiscount ? 186 : 126;
+  const totalsH = hasDiscount ? 196 : 126;
   const footerH = 76;
   const H = headerH + metaH + itemsBlockH + totalsH + footerH;
 
@@ -261,7 +263,7 @@ export async function renderReceiptToImage(order) {
   drawDashedLine(ctx, padX, W - padX, y, "rgba(185, 28, 28, 0.48)");
   y += 22;
 
-  // SUBTOTAL E DESCONTO (SE LIMPO 20%)
+  // SUBTOTAL E DESCONTO (LIMPO 20% E/OU ADICIONAL %)
   if (hasDiscount) {
     ctx.textAlign = "left";
     ctx.fillStyle = "#A1A1AA";
@@ -274,17 +276,26 @@ export async function renderReceiptToImage(order) {
     ctx.fillText(formatBRL(order.subtotalCents), W - padX - 6, y);
 
     y += 26;
+    let discountLabelText = `Desconto Aplicado (${order.discountPercent}%)`;
+    if (isClean && extraPct > 0) {
+      discountLabelText = `Desconto Limpo (20%) + Extra (${extraPct}%) = ${order.discountPercent}%`;
+    } else if (isClean) {
+      discountLabelText = `Desconto Dinheiro Limpo (20%)`;
+    } else if (extraPct > 0) {
+      discountLabelText = `Desconto Adicional (${extraPct}%)`;
+    }
+
     ctx.textAlign = "left";
     ctx.fillStyle = "#34D399";
-    ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`Desconto Dinheiro Limpo (${order.discountPercent}%)`, padX + 6, y);
+    ctx.font = '700 13.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(truncateText(ctx, discountLabelText, 440), padX + 6, y);
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#34D399";
     ctx.font = '700 15px "JetBrains Mono", monospace';
     ctx.fillText(`- ${formatBRL(order.discountCents)}`, W - padX - 6, y);
 
-    y += 22;
+    y += 24;
   }
 
   // CAIXA DE VALOR TOTAL EM DESTAQUE

@@ -205,6 +205,7 @@ async function setupPostgresSchema() {
       payment_method TEXT NOT NULL DEFAULT 'DINHEIRO_SUJO' CHECK (payment_method IN ('DINHEIRO_SUJO', 'LIMPO')),
       subtotal_cents BIGINT NOT NULL DEFAULT 0 CHECK (subtotal_cents >= 0),
       discount_percent INTEGER NOT NULL DEFAULT 0 CHECK (discount_percent >= 0 AND discount_percent <= 100),
+      extra_discount_percent INTEGER NOT NULL DEFAULT 0 CHECK (extra_discount_percent >= 0 AND extra_discount_percent <= 100),
       discount_cents BIGINT NOT NULL DEFAULT 0 CHECK (discount_cents >= 0),
       total_cents BIGINT NOT NULL DEFAULT 0 CHECK (total_cents >= 0),
       is_paid INTEGER NOT NULL DEFAULT 1 CHECK (is_paid IN (0, 1)),
@@ -256,6 +257,7 @@ async function setupPostgresSchema() {
     ALTER TABLE orders ALTER COLUMN total_cents TYPE BIGINT;
     ALTER TABLE order_items ALTER COLUMN unit_price_cents_snapshot TYPE BIGINT;
     ALTER TABLE order_items ALTER COLUMN subtotal_cents TYPE BIGINT;
+    ALTER TABLE orders ADD COLUMN IF NOT EXISTS extra_discount_percent INTEGER NOT NULL DEFAULT 0;
   `);
 }
 
@@ -315,6 +317,7 @@ function setupSqliteSchema() {
       payment_method TEXT NOT NULL DEFAULT 'DINHEIRO_SUJO' CHECK (payment_method IN ('DINHEIRO_SUJO', 'LIMPO')),
       subtotal_cents INTEGER NOT NULL DEFAULT 0 CHECK (subtotal_cents >= 0),
       discount_percent INTEGER NOT NULL DEFAULT 0 CHECK (discount_percent >= 0 AND discount_percent <= 100),
+      extra_discount_percent INTEGER NOT NULL DEFAULT 0 CHECK (extra_discount_percent >= 0 AND extra_discount_percent <= 100),
       discount_cents INTEGER NOT NULL DEFAULT 0 CHECK (discount_cents >= 0),
       total_cents INTEGER NOT NULL DEFAULT 0 CHECK (total_cents >= 0),
       is_paid INTEGER NOT NULL DEFAULT 1 CHECK (is_paid IN (0, 1)),
@@ -368,6 +371,7 @@ function setupSqliteSchema() {
     ["payment_method", "ALTER TABLE orders ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'DINHEIRO_SUJO'"],
     ["subtotal_cents", "ALTER TABLE orders ADD COLUMN subtotal_cents INTEGER NOT NULL DEFAULT 0"],
     ["discount_percent", "ALTER TABLE orders ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0"],
+    ["extra_discount_percent", "ALTER TABLE orders ADD COLUMN extra_discount_percent INTEGER NOT NULL DEFAULT 0"],
     ["discount_cents", "ALTER TABLE orders ADD COLUMN discount_cents INTEGER NOT NULL DEFAULT 0"],
     ["is_paid", "ALTER TABLE orders ADD COLUMN is_paid INTEGER NOT NULL DEFAULT 1"],
     ["paid_at", "ALTER TABLE orders ADD COLUMN paid_at TEXT"],

@@ -113,7 +113,7 @@ function renderPendingList(orders) {
               <span class="text-lg font-mono font-extrabold text-amber-300">${formatBRL(o.totalCents)}</span>
               ${
                 o.discountCents > 0
-                  ? `<span class="block text-[10px] font-mono text-emerald-400">Desconto 20%: -${formatBRL(o.discountCents)}</span>`
+                  ? `<span class="block text-[10px] font-mono text-emerald-400">Desconto (${o.discountPercent}%): -${formatBRL(o.discountCents)}</span>`
                   : ""
               }
             </div>
